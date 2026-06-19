@@ -1,0 +1,67 @@
+:root {
+  --ink: #1d2433;
+  --muted: #657086;
+  --line: #e5e9f1;
+  --surface: #ffffff;
+  --blue: #4058d6;
+  --blue-soft: #eef1ff;
+  --green: #23784c;
+  --orange: #b66b12;
+  --red: #b23d48;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: #f6f8fc; color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; line-height: 1.6; }
+a { color: inherit; text-decoration: none; }
+h1, h2, p { margin-top: 0; }
+h1 { margin-bottom: .4rem; font-size: clamp(1.8rem, 4vw, 2.5rem); }
+h2 { font-size: 1.15rem; }
+button, .button { display: inline-block; border: 0; border-radius: .55rem; padding: .7rem 1rem; background: var(--blue); color: white; font: inherit; font-weight: 700; cursor: pointer; }
+.button.secondary { background: var(--blue-soft); color: var(--blue); }
+.site-header { display: flex; align-items: center; justify-content: space-between; max-width: 1040px; margin: auto; padding: 1rem 1.25rem; }
+.brand { color: var(--blue); font-size: 1.3rem; font-weight: 800; }
+nav { display: flex; gap: 1rem; font-size: .92rem; }
+.container { max-width: 980px; margin: 1rem auto 4rem; padding: 0 1.25rem; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: .85rem; padding: 1.25rem; box-shadow: 0 3px 12px rgba(30, 45, 80, .04); }
+.hero { max-width: 650px; margin: 5rem auto; text-align: center; padding: 3rem 2rem; }
+.lead { color: var(--blue); font-size: 1.3rem; font-weight: 700; }
+.eyebrow { margin-bottom: .2rem; color: var(--blue); font-size: .85rem; font-weight: 800; }
+.muted, .card span { color: var(--muted); }
+.actions { display: flex; justify-content: center; flex-wrap: wrap; gap: .75rem; margin-top: 1.5rem; }
+.card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; }
+.selectable { transition: transform .15s, border-color .15s; }
+.selectable:hover { border-color: var(--blue); transform: translateY(-2px); }
+.chat-header { margin-bottom: 1rem; }
+.chat-box { display: flex; flex-direction: column; gap: .75rem; min-height: 320px; padding: 1.25rem 0; }
+.bubble { width: fit-content; max-width: min(80%, 650px); padding: .75rem 1rem; border-radius: .85rem; }
+.bubble strong { display: block; margin-bottom: .2rem; font-size: .8rem; }
+.bubble p { margin: 0; }
+.bubble.ai_student { align-self: flex-start; background: white; border: 1px solid var(--line); }
+.bubble.user { align-self: flex-end; background: var(--blue); color: white; }
+.bubble.system { align-self: center; background: #eee; }
+.composer { display: grid; grid-template-columns: 1fr auto; gap: 1rem; align-items: end; }
+.composer form:first-child { display: grid; gap: .5rem; }
+textarea { width: 100%; resize: vertical; border: 1px solid var(--line); border-radius: .55rem; padding: .7rem; font: inherit; }
+.session-list { display: grid; gap: .75rem; }
+.session-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.session-row h2 { margin-bottom: .2rem; }
+.session-row p { margin-bottom: 0; }
+.session-meta { display: grid; justify-items: end; gap: .4rem; white-space: nowrap; }
+.status { padding: .15rem .5rem; border-radius: 99px; font-size: .8rem; font-weight: 700; }
+.status.active { background: #fff2dc; color: var(--orange); }
+.status.completed { background: #e3f7ea; color: var(--green); }
+.score-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: .75rem; margin: 1rem 0; }
+.score-grid .card { display: grid; gap: .5rem; text-align: center; padding: 1rem .5rem; }
+.score-grid strong { font-size: 1.25rem; color: var(--blue); }
+.report-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: .75rem; margin: 1rem 0 1.5rem; }
+.report-grid h2 { margin-bottom: .45rem; }
+.report-grid p { margin-bottom: 0; }
+.risk { font-weight: 800; }
+.risk.low { color: var(--green); }.risk.medium { color: var(--orange); }.risk.high { color: var(--red); }
+.notice { border-radius: .5rem; padding: .75rem 1rem; background: #ffe9e9; color: #8d2630; }
+
+@media (max-width: 700px) {
+  .composer, .report-grid { grid-template-columns: 1fr; }
+  .score-grid { grid-template-columns: repeat(2, 1fr); }
+  .session-row { align-items: flex-start; }
+}

@@ -1,0 +1,16 @@
+[project]
+name = "teachme"
+version = "0.1.0"
+description = "내가 가르치며 배우는 AI 학생, 티치미"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "Django>=5.2,<6.0",
+    "python-dotenv>=1.0,<2.0",
+]
+
+[dependency-groups]
+dev = []
+
+[tool.uv]
+package = false

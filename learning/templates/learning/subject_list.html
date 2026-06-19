@@ -1,0 +1,14 @@
+{% extends 'learning/base.html' %}
+{% block title %}과목 선택 | 티치미{% endblock %}
+{% block content %}
+<h1>어떤 과목을 가르쳐볼까요?</h1>
+<div class="card-grid">
+  {% for subject in subjects %}
+    <a class="card selectable" href="{% url 'learning:topic_list' subject.id %}">
+      <h2>{{ subject.name }}</h2>
+      <p>{{ subject.description|default:'단원을 선택하고 AI 학생에게 설명해 보세요.' }}</p>
+      <span>{{ subject.topics.count }}개 단원</span>
+    </a>
+  {% empty %}<p>아직 과목이 없습니다. <code>seed_learning_data</code> 명령을 실행해 주세요.</p>{% endfor %}
+</div>
+{% endblock %}

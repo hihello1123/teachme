@@ -1,0 +1,39 @@
+from .base import BaseLLMProvider
+
+
+class MockLLMProvider(BaseLLMProvider):
+    def generate_student_reply(self, session, messages) -> str:
+        recent_content = messages[-1].content if messages else ""
+        topic = session.topic.name
+        if "예" not in recent_content and "예시" not in recent_content:
+            question = "간단한 예시를 들어서 설명해 주실 수 있나요?"
+        elif topic in {"스택", "큐"}:
+            question = "그렇다면 스택과 큐는 자료를 꺼내는 순서가 어떻게 다른가요?"
+        elif topic == "그래프":
+            question = "정점과 간선이 각각 무엇을 의미하는지 제 말로 이해할 수 있게 설명해 주세요."
+        else:
+            question = "그 개념이 실제로 언제 쓰이는지도 알려주실 수 있나요?"
+        return f"제가 이해한 바로는 {recent_content[:80]}라는 뜻이군요. {question}"
+
+    def generate_report(self, session, messages) -> dict:
+        user_messages = [message.content for message in messages if message.role == "user"]
+        latest_explanation = user_messages[-1] if user_messages else "설명이 입력되지 않았습니다"
+        explanation_count = len(user_messages)
+        return {
+            "summary": (
+                f"{session.topic.name} 주제를 {explanation_count}회 설명하며 핵심을 정리했습니다. "
+                f"마지막 설명은 ‘{latest_explanation[:100]}’였습니다."
+            ),
+            "accuracy_score": 75 if explanation_count else 50,
+            "clarity_score": 78 if explanation_count else 50,
+            "logic_score": 72 if explanation_count else 50,
+            "example_score": 70 if "예" in latest_explanation else 55,
+            "response_score": 74 if explanation_count > 1 else 60,
+            "misconception_risk": "medium" if explanation_count else "high",
+            "strong_points": "핵심 용어를 자신의 말로 설명하려고 시도했습니다.",
+            "weak_points": "개념 사이의 차이와 구체적인 예시를 더 보완해 보세요.",
+            "review_recommendations": (
+                f"{session.topic.name}의 정의를 한 문장으로 다시 정리하고, "
+                "서로 다른 사례 두 가지에 적용해 보세요."
+            ),
+        }

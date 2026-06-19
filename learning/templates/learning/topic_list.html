@@ -1,0 +1,15 @@
+{% extends 'learning/base.html' %}
+{% block title %}{{ subject.name }} 단원 선택 | 티치미{% endblock %}
+{% block content %}
+<p class="eyebrow">{{ subject.name }}</p>
+<h1>가르쳐볼 단원을 선택하세요</h1>
+<div class="card-grid">
+  {% for topic in topics %}
+    <article class="card">
+      <h2>{{ topic.name }}</h2>
+      <p>{{ topic.description|default:'AI 학생에게 이 개념을 설명해 보세요.' }}</p>
+      <form method="post" action="{% url 'learning:start_session' topic.id %}">{% csrf_token %}<button>학습 시작</button></form>
+    </article>
+  {% endfor %}
+</div>
+{% endblock %}

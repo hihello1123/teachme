@@ -1,0 +1,22 @@
+{% extends 'learning/base.html' %}
+{% block title %}학습 리포트 | 티치미{% endblock %}
+{% block content %}
+<p class="eyebrow">{{ report.session.subject.name }} · {{ report.session.topic.name }}</p>
+<h1>학습 리포트</h1>
+<p class="muted">{{ report.created_at|date:'Y년 n월 j일 H:i' }} 생성</p>
+<section class="card"><h2>전체 요약</h2><p>{{ report.summary }}</p></section>
+<section class="score-grid">
+  <article class="card"><span>개념 정확도</span><strong>{{ report.accuracy_score }}점</strong></article>
+  <article class="card"><span>설명 명확성</span><strong>{{ report.clarity_score }}점</strong></article>
+  <article class="card"><span>논리성</span><strong>{{ report.logic_score }}점</strong></article>
+  <article class="card"><span>예시 활용도</span><strong>{{ report.example_score }}점</strong></article>
+  <article class="card"><span>질문 대응력</span><strong>{{ report.response_score }}점</strong></article>
+</section>
+<section class="report-grid">
+  <article class="card"><h2>오개념 위험도</h2><p class="risk {{ report.misconception_risk }}">{{ report.get_misconception_risk_display }}</p></article>
+  <article class="card"><h2>잘 알고 있는 부분</h2><p>{{ report.strong_points|linebreaksbr }}</p></article>
+  <article class="card"><h2>부족한 부분</h2><p>{{ report.weak_points|linebreaksbr }}</p></article>
+  <article class="card"><h2>복습 추천</h2><p>{{ report.review_recommendations|linebreaksbr }}</p></article>
+</section>
+<a class="button" href="{% url 'learning:subject_list' %}">다시 학습하기</a>
+{% endblock %}

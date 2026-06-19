@@ -1,0 +1,14 @@
+{% extends 'learning/base.html' %}
+{% block title %}티치미 | 내가 가르치며 배우는 AI 학생{% endblock %}
+{% block content %}
+<section class="hero card">
+  <p class="eyebrow">TeachMe</p>
+  <h1>티치미</h1>
+  <p class="lead">내가 가르치며 배우는 AI 학생</p>
+  <p>AI 학생에게 개념을 설명하고, 질문에 답하며 나의 이해도를 점검해 보세요.</p>
+  <div class="actions">
+    <a class="button" href="{% url 'learning:subject_list' %}">학습 시작하기</a>
+    <a class="button secondary" href="{% url 'learning:session_list' %}">지난 학습 기록 보기</a>
+  </div>
+</section>
+{% endblock %}

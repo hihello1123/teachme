@@ -1,0 +1,28 @@
+{% extends 'learning/base.html' %}
+{% block title %}{{ session.topic.name }} 학습 | 티치미{% endblock %}
+{% block content %}
+<section class="chat-header">
+  <p class="eyebrow">{{ session.subject.name }}</p>
+  <h1>{{ session.topic.name }}</h1>
+  <p>AI 학생의 질문에 답하며 설명을 다듬어 보세요.</p>
+</section>
+<section class="chat-box" aria-label="학습 대화">
+  {% for message in chat_messages %}
+    <article class="bubble {{ message.role }}">
+      <strong>{% if message.role == 'user' %}나{% elif message.role == 'ai_student' %}AI 학생{% else %}시스템{% endif %}</strong>
+      <p>{{ message.content|linebreaksbr }}</p>
+    </article>
+  {% endfor %}
+</section>
+<section class="composer card">
+  <form method="post" action="{% url 'learning:add_message' session.id %}">
+    {% csrf_token %}
+    {{ form.content }}
+    <button type="submit">보내기</button>
+  </form>
+  <form method="post" action="{% url 'learning:complete_session' session.id %}">
+    {% csrf_token %}
+    <button class="button secondary" type="submit">설명 완료 / 학습 종료</button>
+  </form>
+</section>
+{% endblock %}
