@@ -5,18 +5,37 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}티치미{% endblock %}</title>
+  <script>
+    const savedTheme = localStorage.getItem('teachme-theme');
+    if (savedTheme) document.documentElement.dataset.theme = savedTheme;
+  </script>
   <link rel="stylesheet" href="{% static 'css/style.css' %}">
 </head>
 <body>
   <header class="site-header">
     <a class="brand" href="{% url 'learning:home' %}">티치미</a>
-    <nav><a href="{% url 'learning:subject_list' %}">학습 시작</a><a href="{% url 'learning:session_list' %}">지난 학습</a></nav>
+    <nav><a href="{% url 'learning:subject_list' %}">학습 시작</a><a href="{% url 'learning:session_list' %}">지난 학습</a><button id="theme-toggle" class="theme-toggle" type="button" aria-label="다크 모드로 전환">다크 모드</button></nav>
   </header>
   <main class="container">
     {% if messages %}
-      {% for message in messages %}<p class="notice {{ message.tags }}">{{ message }}</p>{% endfor %}
+      {% for message in messages %}
+        {% if 'chat-error' not in message.tags %}<p class="notice {{ message.tags }}">{{ message }}</p>{% endif %}
+      {% endfor %}
     {% endif %}
     {% block content %}{% endblock %}
   </main>
+  <script>
+    const themeToggle = document.querySelector('#theme-toggle');
+    function updateTheme(theme) {
+      document.documentElement.dataset.theme = theme;
+      localStorage.setItem('teachme-theme', theme);
+      const isDark = theme === 'dark';
+      themeToggle.textContent = isDark ? '라이트 모드' : '다크 모드';
+      themeToggle.setAttribute('aria-label', isDark ? '라이트 모드로 전환' : '다크 모드로 전환');
+    }
+    const activeTheme = document.documentElement.dataset.theme || 'light';
+    updateTheme(activeTheme);
+    themeToggle.addEventListener('click', () => updateTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
+  </script>
 </body>
 </html>

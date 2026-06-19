@@ -1,6 +1,7 @@
 from django.db import transaction
 from django.utils import timezone
 
+from .lecture_notes import get_lecture_context
 from .llm import get_llm_provider
 from .models import EvaluationReport, LearningSession, Message, Topic
 
@@ -31,7 +32,8 @@ def generate_ai_student_reply(session):
     if session.status != LearningSession.Status.ACTIVE:
         raise ValueError("완료된 학습 세션에는 응답을 생성할 수 없습니다.")
     conversation = list(session.messages.all())
-    reply = get_llm_provider().generate_student_reply(session, conversation)
+    reference_context = get_lecture_context(session, conversation)
+    reply = get_llm_provider().generate_student_reply(session, conversation, reference_context)
     return Message.objects.create(session=session, role=Message.Role.AI_STUDENT, content=reply)
 
 
@@ -54,7 +56,8 @@ def _validate_report_data(data):
 
 
 def generate_evaluation_report(session):
-    data = get_llm_provider().generate_report(session, list(session.messages.all()))
+    conversation = list(session.messages.all())
+    data = get_llm_provider().generate_report(session, conversation, get_lecture_context(session, conversation))
     _validate_report_data(data)
     return EvaluationReport.objects.create(session=session, **data)
 

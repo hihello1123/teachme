@@ -2,7 +2,7 @@ from .base import BaseLLMProvider
 
 
 class MockLLMProvider(BaseLLMProvider):
-    def generate_student_reply(self, session, messages) -> str:
+    def generate_student_reply(self, session, messages, reference_context: str = "") -> str:
         recent_content = messages[-1].content if messages else ""
         topic = session.topic.name
         if "예" not in recent_content and "예시" not in recent_content:
@@ -15,7 +15,7 @@ class MockLLMProvider(BaseLLMProvider):
             question = "그 개념이 실제로 언제 쓰이는지도 알려주실 수 있나요?"
         return f"제가 이해한 바로는 {recent_content[:80]}라는 뜻이군요. {question}"
 
-    def generate_report(self, session, messages) -> dict:
+    def generate_report(self, session, messages, reference_context: str = "") -> dict:
         user_messages = [message.content for message in messages if message.role == "user"]
         latest_explanation = user_messages[-1] if user_messages else "설명이 입력되지 않았습니다"
         explanation_count = len(user_messages)

@@ -70,3 +70,4 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 LLM_PROVIDER = os.environ.get("LLM_PROVIDER", "mock")
 OLLAMA_BASE_URL = os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434")
 OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "gemma3:4b")
+LECTURE_NOTES_DIR = BASE_DIR / "data" / "lecture_notes"

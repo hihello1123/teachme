@@ -6,23 +6,45 @@
   <h1>{{ session.topic.name }}</h1>
   <p>AI 학생의 질문에 답하며 설명을 다듬어 보세요.</p>
 </section>
-<section class="chat-box" aria-label="학습 대화">
+<section id="chat-box" class="chat-box" aria-label="학습 대화">
   {% for message in chat_messages %}
     <article class="bubble {{ message.role }}">
       <strong>{% if message.role == 'user' %}나{% elif message.role == 'ai_student' %}AI 학생{% else %}시스템{% endif %}</strong>
       <p>{{ message.content|linebreaksbr }}</p>
     </article>
   {% endfor %}
+  <article id="typing-indicator" class="bubble ai_student typing" hidden aria-live="polite">
+    <strong>AI 학생</strong>
+    <p><span></span><span></span><span></span> 공부하고 있어요...</p>
+  </article>
 </section>
 <section class="composer card">
-  <form method="post" action="{% url 'learning:add_message' session.id %}">
+  <form id="message-form" method="post" action="{% url 'learning:add_message' session.id %}">
     {% csrf_token %}
     {{ form.content }}
     <button type="submit">보내기</button>
   </form>
-  <form method="post" action="{% url 'learning:complete_session' session.id %}">
+  <form id="complete-form" method="post" action="{% url 'learning:complete_session' session.id %}">
     {% csrf_token %}
     <button class="button secondary" type="submit">설명 완료 / 학습 종료</button>
   </form>
+  {% for message in messages %}
+    {% if 'chat-error' in message.tags %}<p class="notice chat-error">{{ message }}</p>{% endif %}
+  {% endfor %}
 </section>
+<script>
+  const composer = document.querySelector('.composer');
+  const typingIndicator = document.querySelector('#typing-indicator');
+
+  function setWaiting(message) {
+    composer.querySelectorAll('textarea, button').forEach((element) => { element.disabled = true; });
+    typingIndicator.hidden = false;
+    typingIndicator.querySelector('p').lastChild.textContent = ` ${message}`;
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+  }
+
+  document.querySelector('#message-form').addEventListener('submit', () => setWaiting('공부하고 있어요...'));
+  document.querySelector('#complete-form').addEventListener('submit', () => setWaiting('학습 내용을 정리하고 있어요...'));
+  window.scrollTo({ top: document.body.scrollHeight });
+</script>
 {% endblock %}

@@ -27,6 +27,34 @@ class Topic(models.Model):
         return f"{self.subject.name} - {self.name}"
 
 
+class LectureMaterial(models.Model):
+    subject = models.ForeignKey(Subject, on_delete=models.CASCADE, related_name="lecture_materials")
+    source_path = models.CharField(max_length=500, unique=True)
+    title = models.CharField(max_length=255)
+    page_count = models.PositiveIntegerField(default=0)
+    indexed_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["subject", "source_path"]
+
+    def __str__(self):
+        return self.title
+
+
+class LectureChunk(models.Model):
+    material = models.ForeignKey(LectureMaterial, on_delete=models.CASCADE, related_name="chunks")
+    topic = models.ForeignKey(Topic, null=True, blank=True, on_delete=models.SET_NULL, related_name="lecture_chunks")
+    page_number = models.PositiveIntegerField()
+    content = models.TextField()
+
+    class Meta:
+        ordering = ["material", "page_number"]
+        constraints = [models.UniqueConstraint(fields=["material", "page_number"], name="unique_material_page")]
+
+    def __str__(self):
+        return f"{self.material.title} {self.page_number}쪽"
+
+
 class LearningSession(models.Model):
     class Status(models.TextChoices):
         ACTIVE = "active", "진행 중"

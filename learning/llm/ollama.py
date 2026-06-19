@@ -33,20 +33,25 @@ class OllamaLLMProvider(BaseLLMProvider):
     def _conversation(messages) -> str:
         return "\n".join(f"{message.get_role_display()}: {message.content}" for message in messages)
 
-    def generate_student_reply(self, session, messages) -> str:
+    def generate_student_reply(self, session, messages, reference_context: str = "") -> str:
         prompt = (
             f"{AI_STUDENT_SYSTEM_PROMPT}\n\n학습 주제: {session.topic.name}\n"
-            f"대화:\n{self._conversation(messages)}\n\nAI 학생의 다음 응답만 작성하세요."
+            f"강의록 참고 자료:\n{reference_context or '제공된 자료 없음'}\n\n"
+            f"대화:\n{self._conversation(messages)}\n\n"
+            "참고 자료를 판단 기준으로 사용하되, 정답을 먼저 설명하지 말고 학생의 질문으로 유도하세요. "
+            "AI 학생의 다음 응답만 작성하세요."
         )
         return self._generate(prompt)
 
-    def generate_report(self, session, messages) -> dict:
+    def generate_report(self, session, messages, reference_context: str = "") -> dict:
         fields = (
             "summary, accuracy_score, clarity_score, logic_score, example_score, response_score, "
             "misconception_risk(low|medium|high), strong_points, weak_points, review_recommendations"
         )
         prompt = (
-            f"{REPORT_SYSTEM_PROMPT}\n\n학습 주제: {session.topic.name}\n대화:\n{self._conversation(messages)}\n\n"
+            f"{REPORT_SYSTEM_PROMPT}\n\n학습 주제: {session.topic.name}\n"
+            f"강의록 참고 자료:\n{reference_context or '제공된 자료 없음'}\n\n"
+            f"대화:\n{self._conversation(messages)}\n\n"
             f"다음 키만 가진 JSON 객체로 답하세요: {fields}. 점수는 0~100 정수입니다."
         )
         try:

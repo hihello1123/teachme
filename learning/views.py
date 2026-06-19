@@ -57,9 +57,9 @@ def add_message(request, session_id):
             add_user_message(session.id, form.cleaned_data["content"])
             generate_ai_student_reply(session)
         except (RuntimeError, ValueError) as error:
-            messages.error(request, str(error))
+            messages.error(request, str(error), extra_tags="chat-error")
     else:
-        messages.error(request, "설명을 입력해 주세요.")
+        messages.error(request, "설명을 입력해 주세요.", extra_tags="chat-error")
     return redirect("learning:session_detail", session_id=session.id)
 
 
@@ -69,7 +69,7 @@ def complete_session(request, session_id):
     try:
         report = complete_learning_session(session.id)
     except RuntimeError as error:
-        messages.error(request, str(error))
+        messages.error(request, str(error), extra_tags="chat-error")
         return redirect("learning:session_detail", session_id=session.id)
     return redirect("learning:report_detail", report_id=report.id)
 
@@ -78,6 +78,14 @@ def complete_session(request, session_id):
 def session_list(request):
     sessions = LearningSession.objects.select_related("subject", "topic", "report")
     return render(request, "learning/session_list.html", {"sessions": sessions})
+
+
+@require_POST
+def delete_session(request, session_id):
+    session = get_object_or_404(LearningSession, pk=session_id)
+    session.delete()
+    messages.success(request, "학습 기록을 삭제했습니다.")
+    return redirect("learning:session_list")
 
 
 @require_GET

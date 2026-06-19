@@ -4,10 +4,15 @@
 <h1>지난 학습 기록</h1>
 <div class="session-list">
   {% for session in sessions %}
-    <a class="card session-row" href="{% if session.status == 'completed' %}{% url 'learning:report_detail' session.report.id %}{% else %}{% url 'learning:session_detail' session.id %}{% endif %}">
+    <article class="card session-row">
+      <a class="session-link" href="{% if session.status == 'completed' %}{% url 'learning:report_detail' session.report.id %}{% else %}{% url 'learning:session_detail' session.id %}{% endif %}">
       <div><p class="eyebrow">{{ session.subject.name }}</p><h2>{{ session.topic.name }}</h2><p>{{ session.created_at|date:'Y년 n월 j일 H:i' }}</p></div>
       <div class="session-meta"><span class="status {{ session.status }}">{{ session.get_status_display }}</span>{% if session.status == 'completed' %}<strong>평균 {{ session.report.average_score }}점</strong>{% else %}<span>학습 이어하기</span>{% endif %}</div>
-    </a>
+      </a>
+      <form method="post" action="{% url 'learning:delete_session' session.id %}" onsubmit="return confirm('이 학습 기록과 리포트를 삭제할까요?');">
+        {% csrf_token %}<button class="button danger" type="submit">삭제</button>
+      </form>
+    </article>
   {% empty %}<p>아직 학습 기록이 없습니다. 첫 설명을 시작해 보세요.</p>{% endfor %}
 </div>
 {% endblock %}

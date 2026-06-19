@@ -1,11 +1,13 @@
 from django.core.management import call_command
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from .models import LearningSession, Message, Subject, Topic
+from .lecture_notes import get_lecture_context
+from .models import LectureChunk, LectureMaterial, LearningSession, Message, Subject, Topic
 from .services import add_user_message, complete_learning_session, start_learning_session
 
 
+@override_settings(LLM_PROVIDER="mock")
 class LearningFlowTests(TestCase):
     def setUp(self):
         self.subject = Subject.objects.create(name="자료구조")
@@ -57,6 +59,26 @@ class LearningFlowTests(TestCase):
         self.assertContains(self.client.get(reverse("learning:topic_list", args=[self.subject.id])), "스택")
         self.assertContains(self.client.get(reverse("learning:session_list")), "지난 학습 기록")
 
+    def test_session_can_be_deleted_from_history(self):
+        session = start_learning_session(self.topic.id)
+
+        response = self.client.post(reverse("learning:delete_session", args=[session.id]))
+
+        self.assertRedirects(response, reverse("learning:session_list"))
+        self.assertFalse(LearningSession.objects.filter(pk=session.id).exists())
+
+    def test_lecture_context_prefers_current_topic(self):
+        material = LectureMaterial.objects.create(
+            subject=self.subject,
+            source_path="data/lecture_notes/data-structures/stack.pdf",
+            title="스택 강의록",
+            page_count=1,
+        )
+        LectureChunk.objects.create(material=material, topic=self.topic, page_number=1, content="스택은 후입선출 구조입니다.")
+        session = start_learning_session(self.topic.id)
+
+        self.assertIn("후입선출", get_lecture_context(session, list(session.messages.all())))
+
 
 class SeedDataCommandTests(TestCase):
     def test_command_is_idempotent(self):
@@ -64,4 +86,4 @@ class SeedDataCommandTests(TestCase):
         call_command("seed_learning_data")
 
         self.assertEqual(Subject.objects.count(), 3)
-        self.assertEqual(Topic.objects.count(), 12)
+        self.assertEqual(Topic.objects.count(), 23)

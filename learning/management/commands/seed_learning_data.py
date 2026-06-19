@@ -6,7 +6,7 @@ from learning.models import Subject, Topic
 SEED_DATA = {
     "이산수학": ["명제논리", "집합", "관계", "그래프"],
     "Java": ["클래스와 객체", "상속", "인터페이스", "예외처리"],
-    "자료구조": ["스택", "큐", "트리", "그래프"],
+    "한국사의 이해": [f"{number}강" for number in range(1, 16)],
 }
 
 

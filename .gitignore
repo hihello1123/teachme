@@ -4,3 +4,5 @@ __pycache__/
 *.py[cod]
 db.sqlite3
 staticfiles/
+data/lecture_notes/**/*.pdf
+data/lecture_notes/**/*.PDF

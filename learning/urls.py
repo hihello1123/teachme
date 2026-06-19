@@ -14,5 +14,6 @@ urlpatterns = [
     path("sessions/<int:session_id>/", views.session_detail, name="session_detail"),
     path("sessions/<int:session_id>/messages/", views.add_message, name="add_message"),
     path("sessions/<int:session_id>/complete/", views.complete_session, name="complete_session"),
+    path("sessions/<int:session_id>/delete/", views.delete_session, name="delete_session"),
     path("reports/<int:report_id>/", views.report_detail, name="report_detail"),
 ]

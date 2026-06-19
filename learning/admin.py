@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import EvaluationReport, LearningSession, Message, Subject, Topic
+from .models import EvaluationReport, LectureChunk, LectureMaterial, LearningSession, Message, Subject, Topic
 
 
 @admin.register(Subject)
@@ -13,6 +13,19 @@ class SubjectAdmin(admin.ModelAdmin):
 class TopicAdmin(admin.ModelAdmin):
     list_display = ("name", "subject", "created_at")
     list_filter = ("subject",)
+
+
+@admin.register(LectureMaterial)
+class LectureMaterialAdmin(admin.ModelAdmin):
+    list_display = ("title", "subject", "page_count", "indexed_at")
+    list_filter = ("subject",)
+
+
+@admin.register(LectureChunk)
+class LectureChunkAdmin(admin.ModelAdmin):
+    list_display = ("material", "topic", "page_number")
+    list_filter = ("material__subject", "topic")
+    search_fields = ("content",)
 
 
 @admin.register(LearningSession)
