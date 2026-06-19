@@ -35,6 +35,8 @@
 <script>
   const composer = document.querySelector('.composer');
   const typingIndicator = document.querySelector('#typing-indicator');
+  const messageForm = document.querySelector('#message-form');
+  const messageInput = messageForm.querySelector('textarea');
 
   function setWaiting(message) {
     composer.querySelectorAll('textarea, button').forEach((element) => { element.disabled = true; });
@@ -43,8 +45,14 @@
     window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
   }
 
-  document.querySelector('#message-form').addEventListener('submit', () => setWaiting('공부하고 있어요...'));
+  messageForm.addEventListener('submit', () => setWaiting('공부하고 있어요...'));
   document.querySelector('#complete-form').addEventListener('submit', () => setWaiting('학습 내용을 정리하고 있어요...'));
+  messageInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && messageInput.value.trim()) {
+      event.preventDefault();
+      messageForm.requestSubmit();
+    }
+  });
   window.scrollTo({ top: document.body.scrollHeight });
 </script>
 {% endblock %}
