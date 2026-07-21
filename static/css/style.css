@@ -72,7 +72,7 @@ textarea { width: 100%; resize: vertical; border: 1px solid var(--line); border-
 .status.active { background: #fff2dc; color: var(--orange); }
 .status.completed { background: #e3f7ea; color: var(--green); }
 .button.danger { background: #fff0f1; color: var(--red); }
-.score-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: .75rem; margin: 1rem 0; }
+.score-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: .75rem; margin: 1rem 0; }
 .score-grid .card { display: grid; gap: .5rem; text-align: center; padding: 1rem .5rem; }
 .score-grid strong { font-size: 1.25rem; color: var(--blue); }
 .report-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: .75rem; margin: 1rem 0 1.5rem; }
@@ -82,6 +82,7 @@ textarea { width: 100%; resize: vertical; border: 1px solid var(--line); border-
 .risk.low { color: var(--green); }.risk.medium { color: var(--orange); }.risk.high { color: var(--red); }
 .notice { border-radius: .5rem; padding: .75rem 1rem; background: #ffe9e9; color: #8d2630; }
 :root[data-theme="dark"] .notice { background: #5b303c; color: #ffb6c1; }
+:root[data-theme="dark"] .bubble.user { background: #3f5f8f; color: #f7fbff; }
 @keyframes typing { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-.25rem); } }
 
 @media (max-width: 700px) {

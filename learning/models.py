@@ -46,6 +46,7 @@ class LectureChunk(models.Model):
     topic = models.ForeignKey(Topic, null=True, blank=True, on_delete=models.SET_NULL, related_name="lecture_chunks")
     page_number = models.PositiveIntegerField()
     content = models.TextField()
+    embedding = models.JSONField(default=list, blank=True)
 
     class Meta:
         ordering = ["material", "page_number"]
@@ -104,11 +105,14 @@ class EvaluationReport(models.Model):
     clarity_score = models.PositiveSmallIntegerField()
     logic_score = models.PositiveSmallIntegerField()
     example_score = models.PositiveSmallIntegerField()
-    response_score = models.PositiveSmallIntegerField()
+    response_score = models.PositiveSmallIntegerField(null=True, blank=True)
     misconception_risk = models.CharField(max_length=10, choices=MisconceptionRisk.choices)
     strong_points = models.TextField()
     weak_points = models.TextField()
+    missing_core_concepts = models.TextField(blank=True, default="")
+    misconceptions = models.TextField(blank=True, default="")
     review_recommendations = models.TextField()
+    next_questions = models.JSONField(default=list)
     created_at = models.DateTimeField(auto_now_add=True)
 
     @property
@@ -120,7 +124,8 @@ class EvaluationReport(models.Model):
             self.example_score,
             self.response_score,
         ]
-        return round(sum(scores) / len(scores))
+        evaluated_scores = [score for score in scores if score is not None]
+        return int(sum(evaluated_scores) / len(evaluated_scores) + 0.5)
 
     def __str__(self):
         return f"{self.session.title} 리포트"

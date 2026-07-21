@@ -8,7 +8,7 @@
 
 - 이산수학, Java, 자료구조의 단원을 골라 학습 세션을 시작합니다.
 - AI 학생에게 개념을 설명하면 학생이 요약과 질문으로 응답합니다.
-- 학습 종료 시 개념 정확도, 설명 명확성, 논리성, 예시 활용도, 질문 대응력 점수를 확인합니다.
+- 학습 종료 시 개념 정확도, 설명 명확성, 논리성, 예시 활용도 점수를 확인합니다.
 - 강점, 부족한 부분, 오개념 위험도, 다음 복습 추천을 리포트로 확인합니다.
 - 이전 학습 세션과 완료된 리포트를 다시 열어볼 수 있습니다.
 
@@ -60,7 +60,6 @@ uv run python manage.py runserver
 | --- | --- |
 | 이산수학 | 명제논리, 집합, 관계, 그래프 |
 | Java | 클래스와 객체, 상속, 인터페이스, 예외처리 |
-| 자료구조 | 스택, 큐, 트리, 그래프 |
 
 `seed_learning_data`는 여러 번 실행해도 같은 과목과 단원을 중복 생성하지 않습니다.
 
@@ -71,11 +70,10 @@ uv run python manage.py runserver
 ```text
 data/lecture_notes/
 ├── discrete-mathematics/  # 이산수학
-├── java/                  # Java
-└── understanding-korean-history/  # 한국사의 이해
+└── java/                  # Java
 ```
 
-예를 들어 한국사 강의록은 `data/lecture_notes/understanding-korean-history/01-lecture.pdf`에 넣습니다. 파일을 넣은 뒤에는 텍스트를 추출하고 현재 단원과 관련된 부분만 Ollama에 전달하는 연동 기능을 추가합니다.
+예를 들어 Java 강의록은 `data/lecture_notes/java/01-class-object.pdf`에 넣습니다.
 
 PDF를 추가하거나 교체한 뒤에는 아래 명령으로 SQLite 강의록 색인을 갱신합니다. 이미지 기반 PDF는 로컬 Tesseract OCR을 사용합니다.
 
@@ -87,7 +85,7 @@ uv run python manage.py index_lecture_notes
 특정 PDF만 다시 색인하려면 `--file`에 `data/lecture_notes` 기준 경로를 넣습니다.
 
 ```bash
-uv run python manage.py index_lecture_notes --file understanding-korean-history/강의록_한국사의이해_1강.pdf
+uv run python manage.py index_lecture_notes --file java/01-class-object.pdf
 ```
 
 ## LLM 설정

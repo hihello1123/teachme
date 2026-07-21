@@ -28,15 +28,20 @@
     {% csrf_token %}
     <button class="button secondary" type="submit">설명 완료 / 학습 종료</button>
   </form>
+  <p id="chat-error" class="notice chat-error" hidden></p>
   {% for message in messages %}
     {% if 'chat-error' in message.tags %}<p class="notice chat-error">{{ message }}</p>{% endif %}
   {% endfor %}
 </section>
 <script>
   const composer = document.querySelector('.composer');
+  const chatBox = document.querySelector('#chat-box');
   const typingIndicator = document.querySelector('#typing-indicator');
   const messageForm = document.querySelector('#message-form');
   const messageInput = messageForm.querySelector('textarea');
+  const chatError = document.querySelector('#chat-error');
+  const socketScheme = window.location.protocol === 'https:' ? 'wss' : 'ws';
+  const chatSocket = new WebSocket(`${socketScheme}://${window.location.host}/ws/sessions/{{ session.id }}/`);
 
   function setWaiting(message) {
     composer.querySelectorAll('textarea, button').forEach((element) => { element.disabled = true; });
@@ -45,13 +50,59 @@
     window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
   }
 
-  messageForm.addEventListener('submit', () => setWaiting('공부하고 있어요...'));
+  function clearWaiting() {
+    composer.querySelectorAll('textarea, button').forEach((element) => { element.disabled = false; });
+    typingIndicator.hidden = true;
+  }
+
+  function appendMessage(role, content) {
+    const bubble = document.createElement('article');
+    const label = role === 'user' ? '나' : 'AI 학생';
+    bubble.className = `bubble ${role}`;
+    bubble.innerHTML = `<strong>${label}</strong><p></p>`;
+    content.split(/\r?\n/).forEach((line, index) => {
+      if (index) bubble.querySelector('p').appendChild(document.createElement('br'));
+      bubble.querySelector('p').appendChild(document.createTextNode(line));
+    });
+    chatBox.insertBefore(bubble, typingIndicator);
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+  }
+
+  function showError(message) {
+    chatError.textContent = message;
+    chatError.hidden = false;
+    clearWaiting();
+  }
+
+  messageForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (chatSocket.readyState !== WebSocket.OPEN) {
+      showError('AI 학생 연결이 준비되지 않았습니다. 잠시 후 다시 시도해 주세요.');
+      return;
+    }
+    chatError.hidden = true;
+    setWaiting('공부하고 있어요...');
+    chatSocket.send(JSON.stringify({ type: 'message', content: messageInput.value }));
+    messageInput.value = '';
+  });
   document.querySelector('#complete-form').addEventListener('submit', () => setWaiting('학습 내용을 정리하고 있어요...'));
   messageInput.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && messageInput.value.trim()) {
       event.preventDefault();
       messageForm.requestSubmit();
     }
+  });
+  chatSocket.addEventListener('message', (event) => {
+    const payload = JSON.parse(event.data);
+    if (payload.type === 'user_message') appendMessage('user', payload.content);
+    if (payload.type === 'ai_message') {
+      appendMessage('ai_student', payload.content);
+      clearWaiting();
+    }
+    if (payload.type === 'error') showError(payload.message);
+  });
+  chatSocket.addEventListener('close', () => {
+    if (!typingIndicator.hidden) showError('AI 학생 연결이 끊어졌습니다. 페이지를 새로고침해 다시 연결해 주세요.');
   });
   window.scrollTo({ top: document.body.scrollHeight });
 </script>

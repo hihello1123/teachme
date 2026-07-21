@@ -5,6 +5,7 @@ description = "내가 가르치며 배우는 AI 학생, 티치미"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+    "channels[daphne]>=4.0,<5.0",
     "Django>=5.2,<6.0",
     "pymupdf>=1.27.2.3",
     "pypdf>=6.13.3",

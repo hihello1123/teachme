@@ -10,13 +10,15 @@
   <article class="card"><span>설명 명확성</span><strong>{{ report.clarity_score }}점</strong></article>
   <article class="card"><span>논리성</span><strong>{{ report.logic_score }}점</strong></article>
   <article class="card"><span>예시 활용도</span><strong>{{ report.example_score }}점</strong></article>
-  <article class="card"><span>질문 대응력</span><strong>{{ report.response_score }}점</strong></article>
 </section>
 <section class="report-grid">
   <article class="card"><h2>오개념 위험도</h2><p class="risk {{ report.misconception_risk }}">{{ report.get_misconception_risk_display }}</p></article>
   <article class="card"><h2>잘 알고 있는 부분</h2><p>{{ report.strong_points|linebreaksbr }}</p></article>
   <article class="card"><h2>부족한 부분</h2><p>{{ report.weak_points|linebreaksbr }}</p></article>
+  <article class="card"><h2>누락된 핵심 개념</h2><p>{{ report.missing_core_concepts|default:'확인된 누락 없음'|linebreaksbr }}</p></article>
+  <article class="card"><h2>확인된 오개념</h2><p>{{ report.misconceptions|default:'확인된 오개념 없음'|linebreaksbr }}</p></article>
   <article class="card"><h2>복습 추천</h2><p>{{ report.review_recommendations|linebreaksbr }}</p></article>
+  <article class="card"><h2>다음 학습 질문</h2>{% for question in report.next_questions %}<p>{{ forloop.counter }}. {{ question }}</p>{% endfor %}</article>
 </section>
 <a class="button" href="{% url 'learning:subject_list' %}">다시 학습하기</a>
 {% endblock %}

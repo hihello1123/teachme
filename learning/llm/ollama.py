@@ -6,6 +6,7 @@ from django.conf import settings
 
 from .base import BaseLLMProvider
 from .prompts import AI_STUDENT_SYSTEM_PROMPT, REPORT_SYSTEM_PROMPT
+from ..rubrics import format_topic_rubric
 
 
 class OllamaLLMProvider(BaseLLMProvider):
@@ -45,14 +46,20 @@ class OllamaLLMProvider(BaseLLMProvider):
 
     def generate_report(self, session, messages, reference_context: str = "") -> dict:
         fields = (
-            "summary, accuracy_score, clarity_score, logic_score, example_score, response_score, "
-            "misconception_risk(low|medium|high), strong_points, weak_points, review_recommendations"
+            "summary, accuracy_score, clarity_score, logic_score, example_score, response_score(null), "
+            "average_score, misconception_risk(low|medium|high), strong_points, weak_points, "
+            "missing_core_concepts, misconceptions, review_recommendations, next_questions, "
+            "concept_checks, quality_checks"
         )
         prompt = (
-            f"{REPORT_SYSTEM_PROMPT}\n\n학습 주제: {session.topic.name}\n"
+            f"{REPORT_SYSTEM_PROMPT}\n\n학습 과목: {session.subject.name}\n"
+            f"학습 주제: {session.topic.name}\n"
+            f"학습 목표: {session.topic.description or '제공되지 않음'}\n"
+            f"핵심 개념 루브릭:\n{format_topic_rubric(session)}\n"
             f"강의록 참고 자료:\n{reference_context or '제공된 자료 없음'}\n\n"
             f"대화:\n{self._conversation(messages)}\n\n"
-            f"다음 키만 가진 JSON 객체로 답하세요: {fields}. 점수는 0~100 정수입니다."
+            f"다음 키만 가진 JSON 객체로 답하세요: {fields}. "
+            "점수 필드는 반드시 0으로 두세요. 최종 점수는 서버가 concept_checks와 quality_checks로 계산합니다."
         )
         try:
             return json.loads(self._generate(prompt, format_json=True))

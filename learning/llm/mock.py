@@ -19,21 +19,35 @@ class MockLLMProvider(BaseLLMProvider):
         user_messages = [message.content for message in messages if message.role == "user"]
         latest_explanation = user_messages[-1] if user_messages else "설명이 입력되지 않았습니다"
         explanation_count = len(user_messages)
+        accuracy_score = 75 if explanation_count else 50
+        clarity_score = 78 if explanation_count else 50
+        logic_score = 72 if explanation_count else 50
+        example_score = 70 if "예" in latest_explanation else 55
+        response_score = None
+        average_score = int((accuracy_score + clarity_score + logic_score + example_score) / 4 + 0.5)
         return {
             "summary": (
                 f"{session.topic.name} 주제를 {explanation_count}회 설명하며 핵심을 정리했습니다. "
                 f"마지막 설명은 ‘{latest_explanation[:100]}’였습니다."
             ),
-            "accuracy_score": 75 if explanation_count else 50,
-            "clarity_score": 78 if explanation_count else 50,
-            "logic_score": 72 if explanation_count else 50,
-            "example_score": 70 if "예" in latest_explanation else 55,
-            "response_score": 74 if explanation_count > 1 else 60,
+            "accuracy_score": accuracy_score,
+            "clarity_score": clarity_score,
+            "logic_score": logic_score,
+            "example_score": example_score,
+            "response_score": response_score,
+            "average_score": average_score,
             "misconception_risk": "medium" if explanation_count else "high",
             "strong_points": "핵심 용어를 자신의 말로 설명하려고 시도했습니다.",
             "weak_points": "개념 사이의 차이와 구체적인 예시를 더 보완해 보세요.",
+            "missing_core_concepts": "동작 원리와 경계 조건을 설명하지 않았습니다.",
+            "misconceptions": "",
             "review_recommendations": (
                 f"{session.topic.name}의 정의를 한 문장으로 다시 정리하고, "
                 "서로 다른 사례 두 가지에 적용해 보세요."
             ),
+            "next_questions": [
+                f"{session.topic.name}의 핵심 동작 원리를 단계별로 설명할 수 있나요?",
+                f"{session.topic.name}이(가) 적용되는 구체적인 예시를 하나 들어볼 수 있나요?",
+                f"{session.topic.name}에서 자주 혼동하는 조건이나 예외는 무엇인가요?",
+            ],
         }

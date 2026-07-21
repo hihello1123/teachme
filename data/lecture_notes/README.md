@@ -5,14 +5,12 @@
 ```text
 data/lecture_notes/
 ├── discrete-mathematics/  # 이산수학
-├── java/                  # Java
-└── understanding-korean-history/  # 한국사의 이해
+└── java/                  # Java
 ```
 
 예시:
 
 ```text
-data/lecture_notes/understanding-korean-history/01-lecture.pdf
 data/lecture_notes/java/01-class-object.pdf
 ```
 

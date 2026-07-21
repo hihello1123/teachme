@@ -8,13 +8,13 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from pypdf import PdfReader
 
+from learning.embeddings import generate_embedding
 from learning.models import LectureChunk, LectureMaterial, Subject, Topic
 
 
 FOLDER_SUBJECTS = {
     "discrete-mathematics": "이산수학",
     "java": "Java",
-    "understanding-korean-history": "한국사의 이해",
 }
 
 
@@ -39,6 +39,11 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--file", help="색인할 단일 PDF의 data/lecture_notes 기준 상대 경로")
+        parser.add_argument(
+            "--skip-embeddings",
+            action="store_true",
+            help="Ollama 임베딩 생성 없이 텍스트 색인만 갱신합니다.",
+        )
 
     def handle(self, *args, **options):
         root = Path(settings.LECTURE_NOTES_DIR)
@@ -75,11 +80,15 @@ class Command(BaseCommand):
                     if needs_ocr(text):
                         text = ocr_page(document[page_number - 1])
                     if text:
+                        embedding = []
+                        if not options["skip_embeddings"]:
+                            embedding = generate_embedding(text)
                         LectureChunk.objects.create(
                             material=material,
                             topic=topic,
                             page_number=page_number,
                             content=text,
+                            embedding=embedding,
                         )
                 indexed += 1
                 self.stdout.write(f"색인 완료: {relative_path}")
