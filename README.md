@@ -2,56 +2,170 @@
 
 > 내가 가르치며 배우는 AI 학생
 
-티치미는 사용자가 AI 학생에게 개념을 설명하고, 학생의 질문에 답하며 자신의 이해도를 점검하는 웹 서비스입니다. AI는 정답을 길게 알려주는 튜터가 아니라, 사용자의 설명을 듣고 더 깊은 설명을 요청하는 학생 역할을 합니다.
+티치미는 사용자가 AI에게 답을 받는 것이 아니라, AI 학생에게 개념을 설명하며 자신의 이해도를 점검하는 학습 웹 서비스입니다. AI 학생은 정답을 먼저 알려주는 튜터가 아니라, 사용자의 설명을 듣고 요약하거나 추가 질문을 던지는 학습 상대 역할을 합니다.
 
-## 무엇을 할 수 있나요?
+## 작품 개요
 
-- 이산수학, Java, 자료구조의 단원을 골라 학습 세션을 시작합니다.
-- AI 학생에게 개념을 설명하면 학생이 요약과 질문으로 응답합니다.
+대부분의 학습 서비스는 강의, 문제 풀이, AI 답변처럼 지식을 외부에서 사용자에게 전달하는 방식에 집중합니다. 하지만 실제로 어떤 개념을 이해했는지는 그 개념을 자신의 말로 설명할 수 있을 때 더 분명하게 확인할 수 있습니다.
+
+티치미는 "다른 사람을 가르쳐 보며 배운다"는 방식에 착안했습니다. 사용자는 선택한 주제를 AI 학생에게 설명하고, AI 학생은 설명을 듣고 더 구체적인 질문을 합니다. 학습이 끝나면 대화 내용을 바탕으로 개념 정확도, 설명 명확성, 논리성, 예시 활용도를 평가한 학습 리포트를 제공합니다.
+
+## 핵심 기능
+
+- 이산수학, Java 단원을 선택해 학습 세션을 시작합니다.
+- 사용자가 AI 학생에게 개념을 설명하면 AI 학생이 요약과 질문으로 응답합니다.
+- WebSocket 기반 채팅으로 새 메시지를 즉시 표시합니다.
+- 강의록 PDF를 텍스트로 색인하고, 임베딩 검색으로 관련 자료를 찾아 LLM 프롬프트에 제공합니다.
 - 학습 종료 시 개념 정확도, 설명 명확성, 논리성, 예시 활용도 점수를 확인합니다.
-- 강점, 부족한 부분, 오개념 위험도, 다음 복습 추천을 리포트로 확인합니다.
-- 이전 학습 세션과 완료된 리포트를 다시 열어볼 수 있습니다.
+- 강점, 부족한 부분, 누락된 핵심 개념, 오개념 위험도, 다음 학습 질문을 리포트로 확인합니다.
+- 지난 학습 세션과 완료된 리포트를 다시 열어볼 수 있습니다.
 
-## 빠른 시작: 심사용 Mock 모드
+## 제출 전 준비
 
-Mock 모드는 API 키나 Ollama 설치 없이 전체 학습 흐름을 시연할 수 있는 기본 모드입니다.
+제출 파일에는 소스 코드와 발표자료가 포함됩니다. PDF 강의록 원본과 로컬 DB는 Git에 포함하지 않습니다.
+
+제출 전 확인할 것:
+
+```bash
+uv run python manage.py check
+uv run python manage.py test
+```
+
+현재 발표자료는 아래 경로에 있습니다.
+
+```text
+presentation/
+├── TeachMe_교내_소프트웨어_경진대회_발표자료.pptx
+├── TeachMe_발표대본.md
+└── generate_teachme_contest_ppt.py
+```
+
+## 빠른 시작: 안정 시연 Mock 모드
+
+Mock 모드는 API 키, 인터넷, Ollama 설치 없이 전체 학습 흐름을 시연할 수 있는 모드입니다. 심사장 환경이 불안정하면 이 모드를 사용합니다.
 
 ### 준비물
 
 - Python 3.11 이상
 - [uv](https://docs.astral.sh/uv/)
 
-### 실행
-
-프로젝트 루트에서 아래 명령을 순서대로 실행합니다.
+### 실행 순서
 
 ```bash
-# 1. 환경변수 파일 생성. 기본값은 Mock 모드입니다.
+# 1. 프로젝트 폴더로 이동
+cd teachme
+
+# 2. 환경변수 파일 생성
 cp .env.example .env
 
-# 2. 의존성 설치 및 가상환경 생성
+# 3. 기본값이 mock인지 확인
+# .env 안의 LLM_PROVIDER=mock
+
+# 4. 의존성 설치
 uv sync
 
-# 3. 데이터베이스 테이블 생성
+# 5. 데이터베이스 준비
 uv run python manage.py migrate
-
-# 4. 과목과 단원 초기 데이터 생성
 uv run python manage.py seed_learning_data
 
-# 5. 개발 서버 실행
+# 6. 서버 실행
 uv run python manage.py runserver
 ```
 
-브라우저에서 `http://127.0.0.1:8000/`을 엽니다.
+브라우저에서 아래 주소를 엽니다.
+
+```text
+http://127.0.0.1:8000/
+```
+
+## 실제 AI 시연: Ollama 모드
+
+맥미니에서 실제 모델로 시연하려면 Ollama를 사용합니다. 발표 안정성을 위해 실제 AI 모드와 Mock 모드를 모두 준비해 두는 것을 권장합니다.
+
+### Ollama 모델 준비
+
+```bash
+ollama serve
+ollama pull gemma4:e4b
+ollama pull nomic-embed-text
+```
+
+`gemma4:e4b`는 학생 응답과 리포트 생성을 담당하고, `nomic-embed-text`는 강의록 검색용 임베딩을 생성합니다.
+
+### .env 설정
+
+```dotenv
+DJANGO_SECRET_KEY=change-me
+DEBUG=True
+LLM_PROVIDER=ollama
+OPENAI_API_KEY=
+OLLAMA_BASE_URL=http://localhost:11434
+OLLAMA_MODEL=gemma4:e4b
+OLLAMA_EMBEDDING_MODEL=nomic-embed-text
+```
+
+### 실행 순서
+
+```bash
+cd teachme
+uv sync
+uv run python manage.py migrate
+uv run python manage.py seed_learning_data
+uv run python manage.py runserver
+```
+
+Ollama 응답이 느리거나 오류가 나면 `.env`에서 아래처럼 바꾼 뒤 서버를 다시 시작하면 됩니다.
+
+```dotenv
+LLM_PROVIDER=mock
+```
+
+## 강의록 PDF와 임베딩 준비
+
+강의록 PDF 원본은 Git에 커밋하지 않습니다. 로컬에서만 아래 경로에 넣습니다.
+
+```text
+data/lecture_notes/
+├── discrete-mathematics/  # 이산수학
+└── java/                  # Java
+```
+
+PDF를 추가하거나 교체한 뒤에는 색인과 임베딩을 갱신합니다.
+
+```bash
+uv run python manage.py seed_learning_data
+uv run python manage.py index_lecture_notes
+uv run python manage.py embed_lecture_chunks
+```
+
+특정 PDF만 다시 색인하려면 `--file`에 `data/lecture_notes` 기준 상대 경로를 넣습니다.
+
+```bash
+uv run python manage.py index_lecture_notes --file java/01-class-object.pdf
+uv run python manage.py embed_lecture_chunks
+```
+
+텍스트 색인만 갱신하고 임베딩을 나중에 만들려면:
+
+```bash
+uv run python manage.py index_lecture_notes --skip-embeddings
+uv run python manage.py embed_lecture_chunks
+```
+
+이미 임베딩이 있는 조각까지 다시 생성하려면:
+
+```bash
+uv run python manage.py embed_lecture_chunks --refresh
+```
 
 ## 시연 흐름
 
 1. 메인 화면에서 **학습 시작하기**를 누릅니다.
-2. 과목과 단원을 선택합니다. 예: `자료구조` → `스택`.
+2. 과목과 단원을 선택합니다. 추천: `Java` → `클래스와 객체`, 또는 `이산수학` → `그래프`.
 3. AI 학생의 첫 메시지에 맞춰 개념을 자신의 말로 설명합니다.
 4. AI 학생의 질문에 답하거나 예시를 추가합니다.
 5. **설명 완료 / 학습 종료**를 눌러 리포트를 생성합니다.
-6. 점수, 강점, 부족한 부분, 오개념 위험도, 복습 추천을 확인합니다.
+6. 점수, 강점, 부족한 부분, 누락된 핵심 개념, 오개념 위험도, 다음 학습 질문을 확인합니다.
 7. 상단의 **지난 학습**에서 완료된 리포트와 진행 중인 세션을 다시 엽니다.
 
 초기 데이터는 다음과 같습니다.
@@ -63,34 +177,7 @@ uv run python manage.py runserver
 
 `seed_learning_data`는 여러 번 실행해도 같은 과목과 단원을 중복 생성하지 않습니다.
 
-## 강의록 PDF 준비
-
-과목별 강의록 PDF는 아래 경로에 넣습니다. PDF 원본은 Git에 커밋되지 않습니다.
-
-```text
-data/lecture_notes/
-├── discrete-mathematics/  # 이산수학
-└── java/                  # Java
-```
-
-예를 들어 Java 강의록은 `data/lecture_notes/java/01-class-object.pdf`에 넣습니다.
-
-PDF를 추가하거나 교체한 뒤에는 아래 명령으로 SQLite 강의록 색인을 갱신합니다. 이미지 기반 PDF는 로컬 Tesseract OCR을 사용합니다.
-
-```bash
-uv run python manage.py seed_learning_data
-uv run python manage.py index_lecture_notes
-```
-
-특정 PDF만 다시 색인하려면 `--file`에 `data/lecture_notes` 기준 경로를 넣습니다.
-
-```bash
-uv run python manage.py index_lecture_notes --file java/01-class-object.pdf
-```
-
-## LLM 설정
-
-`.env.example`을 `.env`로 복사한 뒤 필요한 값을 수정합니다. `.env`는 Git에 포함되지 않습니다.
+## LLM 설정값
 
 | 변수 | 기본값 | 설명 |
 | --- | --- | --- |
@@ -98,31 +185,9 @@ uv run python manage.py index_lecture_notes --file java/01-class-object.pdf
 | `DEBUG` | `True` | 개발 모드 활성화 여부입니다. |
 | `LLM_PROVIDER` | `mock` | `mock` 또는 `ollama`를 선택합니다. |
 | `OLLAMA_BASE_URL` | `http://localhost:11434` | Ollama 서버 주소입니다. |
-| `OLLAMA_MODEL` | `gemma3:4b` | 사용할 Ollama 모델명입니다. |
+| `OLLAMA_MODEL` | `gemma3:4b` | 학생 응답과 리포트 생성에 사용할 Ollama 모델입니다. |
+| `OLLAMA_EMBEDDING_MODEL` | `nomic-embed-text` | 강의록 임베딩 검색에 사용할 Ollama 모델입니다. |
 | `OPENAI_API_KEY` | 빈 값 | 향후 OpenAI Provider 확장을 위해 예약된 값이며 현재는 사용하지 않습니다. |
-
-### Mock Provider
-
-`LLM_PROVIDER=mock`이 기본값입니다. 사용자 메시지와 단원명을 바탕으로 학생 역할의 질문을 만들며, API 키 없이 리포트까지 생성합니다. 경진대회 시연은 이 모드로 바로 진행할 수 있습니다.
-
-### Ollama Provider
-
-로컬 LLM을 사용하려면 Ollama 서버를 실행하고 모델을 내려받습니다.
-
-```bash
-ollama pull gemma3:4b
-ollama serve
-```
-
-그 다음 `.env`의 값을 아래처럼 바꾸고 Django 서버를 다시 시작합니다.
-
-```dotenv
-LLM_PROVIDER=ollama
-OLLAMA_BASE_URL=http://localhost:11434
-OLLAMA_MODEL=gemma3:4b
-```
-
-Ollama는 학생 응답을 생성하고, 학습 종료 시 JSON 형식의 리포트를 생성합니다. 서버가 실행 중이지 않거나 모델이 없다면 티치미는 오류 메시지를 표시하고 세션을 완료하지 않습니다.
 
 ## 개발과 테스트
 
@@ -137,27 +202,32 @@ uv run python manage.py check
 uv run python manage.py createsuperuser
 ```
 
-테스트는 Mock Provider를 사용해 세션 생성, 메시지 응답, 리포트 생성, 완료 세션 보호, 시드 명령 중복 실행을 확인합니다.
+테스트는 Mock Provider를 사용해 세션 생성, 메시지 응답, 리포트 생성, 완료 세션 보호, 강의록 검색, 리포트 점수 정규화, 시드 명령 중복 실행을 확인합니다.
 
 ## 프로젝트 구조
 
 ```text
-config/                 Django 설정과 최상위 URL
+config/                 Django 설정, URL, ASGI 설정
 learning/
   llm/                  Mock/Ollama Provider와 프롬프트
-  management/commands/  seed_learning_data 명령
+  management/commands/  데이터 시드, PDF 색인, 임베딩 생성 명령
   templates/learning/   화면 템플릿
+  consumers.py          WebSocket 채팅 Consumer
+  embeddings.py         Ollama 임베딩 생성과 유사도 계산
+  lecture_notes.py      강의록 컨텍스트 검색
   models.py             학습 데이터 모델
+  rubrics.py            과목/단원별 평가 루브릭
   services.py           세션·메시지·리포트 비즈니스 로직
   views.py              HTTP 요청 처리
 static/css/style.css    단일 UI 스타일시트
+presentation/           발표자료와 발표대본
 ```
 
 ## 문제 해결
 
 ### 과목 목록이 비어 있습니다
 
-초기 데이터를 생성하지 않은 경우입니다. 아래 명령을 실행한 뒤 페이지를 새로고침합니다.
+초기 데이터를 생성하지 않은 경우입니다.
 
 ```bash
 uv run python manage.py seed_learning_data
@@ -165,14 +235,42 @@ uv run python manage.py seed_learning_data
 
 ### Ollama 연결 오류가 표시됩니다
 
-Mock 모드로 시연하려면 `.env`에서 `LLM_PROVIDER=mock`으로 변경합니다. Ollama 모드라면 `ollama serve`가 실행 중인지, `OLLAMA_MODEL`에 지정한 모델이 설치됐는지 확인합니다.
+Ollama 모드라면 서버와 모델을 확인합니다.
+
+```bash
+ollama serve
+ollama list
+```
+
+발표 중 오류가 계속되면 `.env`에서 `LLM_PROVIDER=mock`으로 바꾸고 Django 서버를 다시 시작합니다.
+
+### 리포트 생성이 느립니다
+
+실제 Ollama 모델을 사용할 때 첫 응답은 모델 로딩 때문에 느릴 수 있습니다. 발표 직전에 한 번 미리 대화를 보내 모델을 warm-up 해두는 것을 권장합니다.
+
+### 임베딩할 강의록 조각이 0개라고 나옵니다
+
+이미 모든 강의록 조각에 임베딩이 저장된 상태입니다. 강제로 다시 만들려면:
+
+```bash
+uv run python manage.py embed_lecture_chunks --refresh
+```
 
 ### 데이터를 처음부터 다시 시작하고 싶습니다
 
-개발 환경에서만 서버를 멈춘 뒤 `db.sqlite3`을 삭제하고 `migrate`, `seed_learning_data` 순서로 다시 실행합니다. 기존 학습 기록도 함께 삭제됩니다.
+개발 환경에서만 서버를 멈춘 뒤 `db.sqlite3`을 삭제하고 아래 순서로 다시 실행합니다.
 
-## MVP 범위와 향후 확장
+```bash
+uv run python manage.py migrate
+uv run python manage.py seed_learning_data
+uv run python manage.py index_lecture_notes
+uv run python manage.py embed_lecture_chunks
+```
 
-이번 MVP는 단일 사용자 기준의 설명 기반 학습과 리포트 확인에 집중합니다. 회원가입·로그인, 실시간 채팅, OpenAI 연동, RAG는 포함하지 않습니다.
+기존 학습 기록도 함께 삭제됩니다.
 
-향후에는 사용자별 학습 기록, OpenAI 및 추가 LLM Provider, 방통대 강의자료 기반 RAG, 취약 개념 자동 복습, 주간 리포트, 시험·면접 모드, 음성 입력, 모바일 최적화를 추가할 수 있습니다.
+## 현재 범위와 향후 확장
+
+현재 범위는 단일 사용자 기준의 설명 기반 학습, AI 학생 질의응답, 강의록 임베딩 검색, 리포트 확인입니다. 회원가입·로그인, OpenAI Provider, 리포트 기반 복습 세션, 사용자별 장기 학습 분석은 아직 포함하지 않습니다.
+
+향후에는 리포트 기반 추가 질답, 취약 개념 자동 복습, 주간 리포트, 시험·면접 모드, 음성 입력, 모바일 최적화를 추가할 수 있습니다.
