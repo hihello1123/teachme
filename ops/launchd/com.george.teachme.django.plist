@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.george.teachme.django</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Users/george/teachme/ops/launchd/run-until-cutoff.sh</string>
+    <string>/Users/george/.local/bin/uv</string>
+    <string>run</string>
+    <string>python</string>
+    <string>manage.py</string>
+    <string>runserver</string>
+    <string>127.0.0.1:8000</string>
+  </array>
+
+  <key>WorkingDirectory</key>
+  <string>/Users/george/teachme</string>
+
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/Users/george/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    <key>TEACHME_AUTORUN_CUTOFF</key>
+    <string>202609110000</string>
+  </dict>
+
+  <key>RunAtLoad</key>
+  <true/>
+
+  <key>KeepAlive</key>
+  <dict>
+    <key>SuccessfulExit</key>
+    <false/>
+  </dict>
+
+  <key>StandardOutPath</key>
+  <string>/Users/george/teachme/logs/launchd-django.out.log</string>
+
+  <key>StandardErrorPath</key>
+  <string>/Users/george/teachme/logs/launchd-django.err.log</string>
+</dict>
+</plist>

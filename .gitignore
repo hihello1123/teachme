@@ -8,3 +8,4 @@ staticfiles/
 data/lecture_notes/**/*.pdf
 data/lecture_notes/**/*.PDF
 .gstack/
+logs/

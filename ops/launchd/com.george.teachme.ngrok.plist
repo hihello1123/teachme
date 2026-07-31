@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.george.teachme.ngrok</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Users/george/teachme/ops/launchd/run-until-cutoff.sh</string>
+    <string>/opt/homebrew/bin/ngrok</string>
+    <string>http</string>
+    <string>--url=stalling-unveiling-engaging.ngrok-free.dev</string>
+    <string>8000</string>
+  </array>
+
+  <key>WorkingDirectory</key>
+  <string>/Users/george/teachme</string>
+
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/Users/george/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    <key>TEACHME_AUTORUN_CUTOFF</key>
+    <string>202609110000</string>
+  </dict>
+
+  <key>RunAtLoad</key>
+  <true/>
+
+  <key>KeepAlive</key>
+  <dict>
+    <key>SuccessfulExit</key>
+    <false/>
+  </dict>
+
+  <key>StandardOutPath</key>
+  <string>/Users/george/teachme/logs/launchd-ngrok.out.log</string>
+
+  <key>StandardErrorPath</key>
+  <string>/Users/george/teachme/logs/launchd-ngrok.err.log</string>
+</dict>
+</plist>
