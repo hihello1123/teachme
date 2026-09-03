@@ -20,15 +20,6 @@
     <string>202609110000</string>
   </dict>
 
-  <key>RunAtLoad</key>
-  <true/>
-
-  <key>KeepAlive</key>
-  <dict>
-    <key>SuccessfulExit</key>
-    <false/>
-  </dict>
-
   <key>StandardOutPath</key>
   <string>/Users/george/teachme/logs/launchd-ollama.out.log</string>
 

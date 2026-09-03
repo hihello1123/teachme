@@ -1,22 +1,61 @@
 import os
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 
-SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "django-insecure-teachme-dev-key")
-DEBUG = os.environ.get("DEBUG", "True").lower() == "true"
+TEACHME_ENV = os.environ.get("TEACHME_ENV", "development").lower()
+if TEACHME_ENV not in {"development", "production"}:
+    raise ImproperlyConfigured("TEACHME_ENV must be either 'development' or 'production'.")
+
+IS_PRODUCTION = TEACHME_ENV == "production"
+DEFAULT_DEV_SECRET_KEY = "django-insecure-teachme-dev-key"
+MIN_PRODUCTION_SECRET_KEY_LENGTH = 50
+MIN_PRODUCTION_SECRET_KEY_UNIQUE_CHARACTERS = 8
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", DEFAULT_DEV_SECRET_KEY)
+DEBUG_VALUE = os.environ.get("DEBUG", "True")
+DEBUG = DEBUG_VALUE.lower() == "true"
 
 
 def env_list(name, default=""):
     return [value.strip() for value in os.environ.get(name, default).split(",") if value.strip()]
 
 
-ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", "127.0.0.1,localhost")
+ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", "" if IS_PRODUCTION else "127.0.0.1,localhost")
 CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS")
+
+if IS_PRODUCTION:
+    if (
+        not SECRET_KEY
+        or SECRET_KEY in {DEFAULT_DEV_SECRET_KEY, "change-me"}
+        or SECRET_KEY.startswith("django-insecure-")
+        or len(SECRET_KEY) < MIN_PRODUCTION_SECRET_KEY_LENGTH
+        or len(set(SECRET_KEY)) < MIN_PRODUCTION_SECRET_KEY_UNIQUE_CHARACTERS
+    ):
+        raise ImproperlyConfigured(
+            "TEACHME_ENV=production requires a non-default, non-insecure DJANGO_SECRET_KEY "
+            "with at least 50 characters and 8 unique characters."
+        )
+    if DEBUG_VALUE.lower() != "false":
+        raise ImproperlyConfigured("TEACHME_ENV=production requires DEBUG=False.")
+    if not ALLOWED_HOSTS:
+        raise ImproperlyConfigured("TEACHME_ENV=production requires a nonempty ALLOWED_HOSTS.")
+    if "*" in ALLOWED_HOSTS:
+        raise ImproperlyConfigured("TEACHME_ENV=production does not permit ALLOWED_HOSTS='*'.")
+    if not CSRF_TRUSTED_ORIGINS:
+        raise ImproperlyConfigured("TEACHME_ENV=production requires a nonempty CSRF_TRUSTED_ORIGINS.")
+
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_SSL_REDIRECT = True
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_HSTS_SECONDS = 31_536_000
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = True
 
 INSTALLED_APPS = [
     "daphne",

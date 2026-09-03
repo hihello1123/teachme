@@ -78,6 +78,36 @@ uv run python manage.py runserver
 http://127.0.0.1:8000/
 ```
 
+## 보안 환경 설정과 launchd 운영
+
+기본 환경은 `TEACHME_ENV=development`입니다. `.env.example`의 값은 로컬 Mock 시연 전용이며, `127.0.0.1`에서만 실행합니다. 이 설정은 외부 공개용이 아닙니다.
+
+production은 TLS가 종료되는 실제 배포 환경에서만 `TEACHME_ENV=production`으로 명시합니다. 다음 값은 모두 필수이며, 하나라도 빠지거나 `DEBUG=True`이면 Django가 시작 전에 실패합니다.
+
+```dotenv
+TEACHME_ENV=production
+DJANGO_SECRET_KEY=<새로 생성한_긴_무작위_비밀키>
+DEBUG=False
+ALLOWED_HOSTS=teachme.example.com
+CSRF_TRUSTED_ORIGINS=https://teachme.example.com
+```
+
+비밀 키는 로컬에서 다음 명령으로 생성하고, 비밀 관리 수단 또는 배포 환경변수에만 저장합니다. 실제 키를 문서·Git·채팅에 넣지 마십시오.
+
+```bash
+uv run python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+```
+
+production에서는 보안 쿠키, HTTPS 리디렉션, HSTS가 자동으로 활성화되므로 TLS 없이 실행하면 안 됩니다. 설정 검증은 다음처럼 합니다.
+
+```bash
+uv run python manage.py check --deploy
+```
+
+production은 TLS 종료를 맡는 **신뢰할 수 있는 프록시** 뒤에서만 운영합니다. 이때 Django는 production에서만 `X-Forwarded-Proto: https`를 HTTPS 신호로 신뢰해 리디렉션 루프를 방지합니다. 프록시를 우회해 앱에 직접 접근할 수 있거나 해당 헤더를 외부 사용자가 주입할 수 있는 구성에서는 사용하면 안 됩니다.
+
+launchd plist는 로그인 또는 로드만으로 Django/ngrok/Ollama를 실행하지 않습니다. Django를 명시적으로 실행하는 방법과 해제 방법은 [ops/launchd/README.md](ops/launchd/README.md)를 참고하세요. ngrok plist는 애플리케이션 수준의 인증(authentication)과 리소스 소유권(ownership) 제어가 구현될 때까지 의도적으로 비활성화되어 있으며, 공개 URL을 제공하지 않습니다. Ollama plist도 수동 전용입니다.
+
 ## 실제 AI 시연: Ollama 모드
 
 맥미니에서 실제 모델로 시연하려면 Ollama를 사용합니다. 발표 안정성을 위해 실제 AI 모드와 Mock 모드를 모두 준비해 두는 것을 권장합니다.
