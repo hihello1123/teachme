@@ -4,6 +4,11 @@ from .embeddings import cosine_similarity, generate_embedding
 from .models import LectureChunk, UserMaterialChunk
 
 
+TOKEN_PATTERN = re.compile(r"[가-힣A-Za-z0-9_]{2,}")
+DEFINITION_QUERY_TERMS = ("뭐야", "무엇", "정의", "설명", "알려")
+DEFINITION_CONTENT_TERMS = ("정의", "개요", "의미", "특징", "원리")
+
+
 def get_lecture_context(session, messages, limit=3, characters_per_chunk=1200):
     if session.project_id:
         project_chunks = list(
@@ -33,31 +38,73 @@ def get_lecture_context(session, messages, limit=3, characters_per_chunk=1200):
     return _search_chunks(chunks, session, messages, limit, characters_per_chunk)
 
 
+def _tokens(text: str) -> set[str]:
+    return set(TOKEN_PATTERN.findall(text.lower()))
+
+
+def _canonical_content(text: str) -> str:
+    return re.sub(r"\W+", "", text).lower()
+
+
+def _chunk_quality(text: str) -> float:
+    tokens = TOKEN_PATTERN.findall(text.lower())
+    if not tokens:
+        return 0
+    unique_ratio = len(set(tokens)) / len(tokens)
+    length_score = min(len(text.strip()) / 250, 1)
+    return (length_score * 0.6) + (unique_ratio * 0.4)
+
+
+def _is_definition_question(question: str) -> bool:
+    return any(term in question for term in DEFINITION_QUERY_TERMS)
+
+
+def _definition_bonus(text: str) -> float:
+    return 0.45 if any(term in text for term in DEFINITION_CONTENT_TERMS) else 0
+
+
+def _rank_chunks(chunks, query_text: str, query_embedding, teacher_mode: bool):
+    query_terms = _tokens(query_text)
+    wants_definition = teacher_mode and _is_definition_question(query_text)
+
+    def relevance(chunk):
+        content = chunk.content.lower()
+        keyword_score = sum(term in content for term in query_terms) / max(len(query_terms), 1)
+        semantic_score = (cosine_similarity(query_embedding, chunk.embedding) + 1) / 2 if query_embedding and chunk.embedding else 0
+        definition_bonus = _definition_bonus(content) if wants_definition else 0
+        return (semantic_score * 0.55) + (keyword_score * 0.35) + (_chunk_quality(chunk.content) * 0.1) + definition_bonus
+
+    return sorted(chunks, key=relevance, reverse=True)
+
+
 def _search_chunks(chunks, session, messages, limit, characters_per_chunk):
     latest_user_message = next((message.content for message in reversed(messages) if message.role == "user"), "")
     scope_name = session.project.name if session.project_id else f"{session.subject.name} {session.topic.name}"
     query_text = f"{scope_name} {latest_user_message}".strip()
     embedded_chunks = [chunk for chunk in chunks if chunk.embedding]
+    query_embedding = []
     if embedded_chunks:
         try:
             query_embedding = generate_embedding(query_text)
         except RuntimeError:
-            query_embedding = []
-        if query_embedding:
-            selected = sorted(
-                embedded_chunks,
-                key=lambda chunk: cosine_similarity(query_embedding, chunk.embedding),
-                reverse=True,
-            )[:limit]
-            return _format_chunks(selected, characters_per_chunk)
+            pass
 
-    keywords = set(re.findall(r"[가-힣A-Za-z0-9_]{2,}", f"{scope_name} {latest_user_message}".lower()))
-
-    def score(chunk):
-        text = chunk.content.lower()
-        return sum(keyword in text for keyword in keywords)
-
-    selected = sorted(chunks, key=score, reverse=True)[:limit]
+    ranked = _rank_chunks(
+        chunks,
+        query_text,
+        query_embedding,
+        teacher_mode=session.mode == "teacher",
+    )
+    selected = []
+    seen_content = set()
+    for chunk in ranked:
+        canonical_content = _canonical_content(chunk.content)
+        if not canonical_content or canonical_content in seen_content:
+            continue
+        seen_content.add(canonical_content)
+        selected.append(chunk)
+        if len(selected) == limit:
+            break
     return _format_chunks(selected, characters_per_chunk)
 
 

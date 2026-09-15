@@ -312,6 +312,25 @@ class LearningFlowTests(TestCase):
         self.assertIn("후입선출", context)
         self.assertNotIn("비공개", context)
 
+    def test_teacher_context_prioritizes_definition_pages_and_removes_duplicate_pages(self):
+        material = UserMaterial.objects.create(owner=self.user, project=self.project, title="2강", file="materials/lesson-2.pdf", status="ready")
+        repeated_list = "유비쿼터스 컴퓨팅 관련 영역을 나열한 반복 목록입니다."
+        UserMaterialChunk.objects.create(material=material, page_number=5, content=repeated_list, embedding=[])
+        UserMaterialChunk.objects.create(material=material, page_number=13, content=repeated_list, embedding=[])
+        UserMaterialChunk.objects.create(
+            material=material,
+            page_number=9,
+            content="유비쿼터스 컴퓨팅의 정의: 언제 어디서나 다양한 단말기와 통신망을 통해 원하는 서비스를 이용하는 환경을 지향한다.",
+            embedding=[],
+        )
+        session = start_learning_session(self.project, self.user, mode=LearningSession.Mode.TEACHER)
+        Message.objects.create(session=session, role=Message.Role.USER, content="유비쿼터스 컴퓨팅이 뭐야?")
+
+        context = get_lecture_context(session, list(session.messages.all()))
+
+        self.assertTrue(context.startswith("[2강 9쪽]"))
+        self.assertEqual(context.count(repeated_list), 1)
+
     def test_project_is_not_accessible_to_another_user(self):
         owner = User.objects.create_user(username="owner@example.com", email="owner@example.com", password="safe-password", is_active=True)
         project = Project.objects.create(owner=owner, name="개인 프로젝트")
