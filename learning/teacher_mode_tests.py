@@ -17,6 +17,10 @@ class TeacherModeServiceTests(TestCase):
         self.assertIn("`(Concept)`", AI_TEACHER_SYSTEM_PROMPT)
         self.assertIn("임의의 영어 분류 라벨", AI_TEACHER_SYSTEM_PROMPT)
 
+    def test_teacher_prompt_does_not_deny_concepts_listed_in_context(self):
+        self.assertIn("열거", AI_TEACHER_SYSTEM_PROMPT)
+        self.assertIn("없다고 단정하지 않는다", AI_TEACHER_SYSTEM_PROMPT)
+
     def test_starts_a_teacher_session_with_a_teacher_intro_message(self):
         session = start_learning_session(self.project, self.user, mode="teacher")
 

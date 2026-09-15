@@ -331,6 +331,32 @@ class LearningFlowTests(TestCase):
         self.assertTrue(context.startswith("[2강 9쪽]"))
         self.assertEqual(context.count(repeated_list), 1)
 
+    def test_teacher_follow_up_only_question_prefers_related_concept_list(self):
+        overview = self.ready_material(title="1강")
+        detail = self.ready_material(title="2강")
+        UserMaterialChunk.objects.create(
+            material=overview,
+            page_number=5,
+            content="유비쿼터스 컴퓨팅, 유비쿼터스 사회, 유비쿼터스 혁명, 유비쿼터스 기술, 유비쿼터스 서비스, 유비쿼터스 공간, 유비쿼터스 환경",
+            embedding=[1, 0],
+        )
+        UserMaterialChunk.objects.create(
+            material=detail,
+            page_number=20,
+            content="유비쿼터스 컴퓨팅 환경은 모든 곳에 컴퓨터를 내장시켜 언제나 사용할 수 있는 방식이다. 모든 곳에 항상 편재하는 컴퓨터를 이용한다.",
+            embedding=[0, 1],
+        )
+        session = start_learning_session(self.project, self.user, mode=LearningSession.Mode.TEACHER)
+        Message.objects.create(session=session, role=Message.Role.USER, content="유비쿼터스가 뭐에요?")
+        Message.objects.create(session=session, role=Message.Role.AI_TEACHER, content="유비쿼터스 컴퓨팅은 모든 곳에서 컴퓨터를 사용하는 환경입니다.")
+        Message.objects.create(session=session, role=Message.Role.USER, content="유비쿼터스 컴퓨팅만 있나요?")
+
+        with patch("learning.lecture_notes.generate_embedding", return_value=[0, 1]):
+            context = get_lecture_context(session, list(session.messages.all()), limit=1)
+
+        self.assertIn("유비쿼터스 사회", context)
+        self.assertIn("유비쿼터스 환경", context)
+
     def test_project_is_not_accessible_to_another_user(self):
         owner = User.objects.create_user(username="owner@example.com", email="owner@example.com", password="safe-password", is_active=True)
         project = Project.objects.create(owner=owner, name="개인 프로젝트")

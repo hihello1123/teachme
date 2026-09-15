@@ -6,6 +6,7 @@ from .models import LectureChunk, UserMaterialChunk
 
 TOKEN_PATTERN = re.compile(r"[가-힣A-Za-z0-9_]{2,}")
 DEFINITION_QUERY_TERMS = ("뭐야", "무엇", "정의", "설명", "알려")
+CATALOG_QUERY_TERMS = ("만 있", "다른", "외에", "종류", "뭐가")
 DEFINITION_CONTENT_WEIGHTS = {
     "정의": 0.8,
     "의미": 0.65,
@@ -70,28 +71,52 @@ def _is_definition_question(question: str) -> bool:
     return any(term in question for term in DEFINITION_QUERY_TERMS)
 
 
+def _is_catalog_question(question: str) -> bool:
+    return any(term in question for term in CATALOG_QUERY_TERMS)
+
+
+def _related_concept_list_bonus(text: str, query_text: str) -> float:
+    topic_terms = _tokens(query_text)
+    distinct_related_terms = 0
+    for topic in topic_terms:
+        related_terms = set(re.findall(rf"{re.escape(topic)}\s+([가-힣A-Za-z0-9_]+)", text.lower()))
+        distinct_related_terms = max(distinct_related_terms, len(related_terms))
+    return min(distinct_related_terms / 4, 1) * 0.8
+
+
 def _definition_bonus(text: str) -> float:
     return max((weight for term, weight in DEFINITION_CONTENT_WEIGHTS.items() if term in text), default=0)
 
 
-def _rank_chunks(chunks, query_text: str, query_embedding, teacher_mode: bool):
+def _rank_chunks(chunks, query_text: str, query_embedding, teacher_mode: bool, intent_text: str | None = None):
     query_terms = _tokens(query_text)
-    wants_definition = teacher_mode and _is_definition_question(query_text)
+    intent_text = intent_text or query_text
+    wants_definition = teacher_mode and _is_definition_question(intent_text)
+    wants_catalog = teacher_mode and _is_catalog_question(intent_text)
 
     def relevance(chunk):
         content = chunk.content.lower()
         keyword_score = sum(term in content for term in query_terms) / max(len(query_terms), 1)
         semantic_score = (cosine_similarity(query_embedding, chunk.embedding) + 1) / 2 if query_embedding and chunk.embedding else 0
         definition_bonus = _definition_bonus(content) if wants_definition else 0
-        return (semantic_score * 0.55) + (keyword_score * 0.35) + (_chunk_quality(chunk.content) * 0.1) + definition_bonus
+        catalog_bonus = _related_concept_list_bonus(content, query_text) if wants_catalog else 0
+        return (semantic_score * 0.55) + (keyword_score * 0.35) + (_chunk_quality(chunk.content) * 0.1) + definition_bonus + catalog_bonus
 
     return sorted(chunks, key=relevance, reverse=True)
 
 
+def _build_query_text(session, messages, latest_user_message: str) -> str:
+    scope_name = session.project.name if session.project_id else f"{session.subject.name} {session.topic.name}"
+    if session.mode != "teacher" or not _is_catalog_question(latest_user_message):
+        return f"{scope_name} {latest_user_message}".strip()
+    user_messages = [message.content for message in messages if message.role == "user"]
+    prior_user_message = user_messages[-2] if len(user_messages) >= 2 else ""
+    return f"{scope_name} {prior_user_message} {latest_user_message}".strip()
+
+
 def _search_chunks(chunks, session, messages, limit, characters_per_chunk):
     latest_user_message = next((message.content for message in reversed(messages) if message.role == "user"), "")
-    scope_name = session.project.name if session.project_id else f"{session.subject.name} {session.topic.name}"
-    query_text = f"{scope_name} {latest_user_message}".strip()
+    query_text = _build_query_text(session, messages, latest_user_message)
     embedded_chunks = [chunk for chunk in chunks if chunk.embedding]
     query_embedding = []
     if embedded_chunks:
@@ -105,6 +130,7 @@ def _search_chunks(chunks, session, messages, limit, characters_per_chunk):
         query_text,
         query_embedding,
         teacher_mode=session.mode == "teacher",
+        intent_text=latest_user_message,
     )
     viable_ranked = [chunk for chunk in ranked if _chunk_quality(chunk.content) >= 0.35]
     if viable_ranked:
