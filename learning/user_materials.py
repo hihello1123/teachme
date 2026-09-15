@@ -13,9 +13,53 @@ class MaterialProcessingError(RuntimeError):
     pass
 
 
+def clean_extracted_text(text: str) -> str:
+    cleaned_lines = []
+    for raw_line in str(text or "").splitlines():
+        line = raw_line.strip()
+        letters_only = re.sub(r"[^A-Za-z]", "", line).upper()
+        if letters_only == "KOREANATIONALOPENUNIVERSITY":
+            continue
+        if line:
+            cleaned_lines.append(line)
+    return "\n".join(cleaned_lines)
+
+
+def _text_quality_score(text: str) -> int:
+    cleaned = clean_extracted_text(text)
+    compact = re.sub(r"[\s\W_]", "", cleaned)
+    tokens = re.findall(r"[가-힣A-Za-z0-9_]{2,}", cleaned.lower())
+    informative_lines = sum(
+        len(re.findall(r"[가-힣A-Za-z0-9_]{2,}", line)) >= 4
+        for line in cleaned.splitlines()
+    )
+    sentence_like = any(
+        re.search(r"[.!?]$", line.strip()) and len(re.findall(r"[가-힣A-Za-z0-9_]{2,}", line)) >= 6
+        for line in cleaned.splitlines()
+    )
+    return len(compact) + (len(tokens) * 6) + (len(set(tokens)) * 2) + (informative_lines * 25) + (100 if sentence_like else 0)
+
+
 def needs_ocr(text: str) -> bool:
-    compact = re.sub(r"[\s\W_]", "", text)
-    return len(compact) < 80 or text.count("\uf0fc") > 10
+    cleaned = clean_extracted_text(text)
+    compact = re.sub(r"[\s\W_]", "", cleaned)
+    tokens = re.findall(r"[가-힣A-Za-z0-9_]{2,}", cleaned.lower())
+    informative_lines = sum(
+        len(re.findall(r"[가-힣A-Za-z0-9_]{2,}", line)) >= 4
+        for line in cleaned.splitlines()
+    )
+    return (
+        len(compact) < 80
+        or len(tokens) < 20
+        or informative_lines == 0
+        or str(text).count("\uf0fc") > 10
+    )
+
+
+def best_extracted_text(text: str, ocr_text: str) -> str:
+    cleaned_text = clean_extracted_text(text)
+    cleaned_ocr = clean_extracted_text(ocr_text)
+    return cleaned_ocr if _text_quality_score(cleaned_ocr) > _text_quality_score(cleaned_text) else cleaned_text
 
 
 def ocr_page(page) -> str:
@@ -38,11 +82,12 @@ def index_user_material(material):
         reader = PdfReader(material.file.path)
         UserMaterialChunk.objects.filter(material=material).delete()
         for page_number, page in enumerate(reader.pages, start=1):
-            text = (page.extract_text() or "").strip()
-            if needs_ocr(text):
+            extracted_text = (page.extract_text() or "").strip()
+            text = clean_extracted_text(extracted_text)
+            if needs_ocr(extracted_text):
                 if document is None:
                     document = fitz.open(material.file.path)
-                text = ocr_page(document[page_number - 1])
+                text = best_extracted_text(extracted_text, ocr_page(document[page_number - 1]))
             if not text:
                 continue
             UserMaterialChunk.objects.create(
