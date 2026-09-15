@@ -3,6 +3,7 @@ from unittest.mock import Mock, patch
 from django.contrib.auth.models import User
 from django.test import TestCase
 
+from .llm.ollama import OllamaLLMProvider
 from .llm.prompts import AI_TEACHER_SYSTEM_PROMPT
 from .models import LearningSession, Message, Project, UserMaterial, UserMaterialChunk
 from .services import complete_learning_session, generate_ai_teacher_reply, start_learning_session
@@ -26,6 +27,22 @@ class TeacherModeServiceTests(TestCase):
 
         self.assertEqual(session.mode, LearningSession.Mode.TEACHER)
         self.assertEqual(session.messages.get().role, Message.Role.AI_TEACHER)
+
+    def test_start_session_saves_the_selected_mbti_persona(self):
+        session = start_learning_session(self.project, self.user, mode="teacher", persona_mbti="ENFP")
+
+        self.assertEqual(session.persona_mbti, "ENFP")
+
+    def test_teacher_generation_prompt_includes_the_session_mbti_style(self):
+        session = start_learning_session(self.project, self.user, mode="teacher", persona_mbti="ENFP")
+        Message.objects.create(session=session, role=Message.Role.USER, content="교착 상태가 뭐야?")
+        provider = OllamaLLMProvider()
+
+        with patch.object(provider, "_generate", return_value="응답") as generate:
+            provider.generate_teacher_reply(session, list(session.messages.all()), "[운영체제 12쪽]\n교착 상태는...")
+
+        self.assertIn("AI 성향 (MBTI): ENFP", generate.call_args.args[0])
+        self.assertIn("대화 스타일:", generate.call_args.args[0])
 
     @patch("learning.services.get_llm_provider")
     @patch("learning.services.get_lecture_context", return_value="[운영체제 12쪽]\n교착 상태는...")

@@ -15,7 +15,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from .access import verified_user_required
 from .forms import LoginForm, MessageForm, ProjectForm, SignUpForm, UserMaterialForm
-from .models import EmailVerification, EvaluationReport, LearningSession, Project, UserMaterial
+from .models import EmailVerification, EvaluationReport, LearningSession, MBTI_CHOICES, Project, UserMaterial
 from .services import add_user_message, complete_learning_session, generate_ai_reply, start_learning_session
 from .tasks import enqueue_user_material_index
 
@@ -172,6 +172,7 @@ def project_detail(request, project_id):
             "materials": project.materials.all(),
             "sessions": project.sessions.select_related("subject", "topic", "report"),
             "form": UserMaterialForm(),
+            "mbti_choices": MBTI_CHOICES,
         },
     )
 
@@ -184,8 +185,9 @@ def project_start_session(request, project_id):
         messages.error(request, "준비 완료된 PDF 자료를 하나 이상 올린 뒤 학습을 시작해 주세요.")
         return redirect("learning:project_detail", project_id=project.id)
     mode = request.POST.get("mode", LearningSession.Mode.STUDENT)
+    persona_mbti = request.POST.get("persona_mbti")
     try:
-        session = start_learning_session(project, owner=request.user, mode=mode)
+        session = start_learning_session(project, owner=request.user, mode=mode, persona_mbti=persona_mbti)
     except ValueError as error:
         messages.error(request, str(error))
         return redirect("learning:project_detail", project_id=project.id)

@@ -5,6 +5,14 @@ from django.db import models
 from django.utils import timezone
 
 
+MBTI_CHOICES = tuple((mbti, mbti) for mbti in (
+    "ISTJ", "ISFJ", "INFJ", "INTJ",
+    "ISTP", "ISFP", "INFP", "INTP",
+    "ESTP", "ESFP", "ENFP", "ENTP",
+    "ESTJ", "ESFJ", "ENFJ", "ENTJ",
+))
+
+
 class Subject(models.Model):
     name = models.CharField(max_length=100, unique=True)
     description = models.TextField(blank=True)
@@ -89,6 +97,7 @@ class LearningSession(models.Model):
     topic = models.ForeignKey(Topic, null=True, blank=True, on_delete=models.PROTECT, related_name="sessions")
     title = models.CharField(max_length=200)
     mode = models.CharField(max_length=10, choices=Mode.choices, default=Mode.STUDENT)
+    persona_mbti = models.CharField(max_length=4, choices=MBTI_CHOICES, blank=True, default="")
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.ACTIVE)
     created_at = models.DateTimeField(auto_now_add=True)
     ended_at = models.DateTimeField(null=True, blank=True)

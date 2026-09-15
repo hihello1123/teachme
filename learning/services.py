@@ -6,17 +6,27 @@ from django.utils import timezone
 
 from .lecture_notes import get_lecture_context
 from .llm import get_llm_provider
-from .models import EvaluationReport, LearningSession, Message, Project
+from .models import EvaluationReport, LearningSession, MBTI_CHOICES, Message, Project
 
 
-def start_learning_session(project, owner=None, mode=LearningSession.Mode.STUDENT):
+DEFAULT_PERSONA_MBTI = {
+    LearningSession.Mode.STUDENT: "INFP",
+    LearningSession.Mode.TEACHER: "INTJ",
+}
+
+
+def start_learning_session(project, owner=None, mode=LearningSession.Mode.STUDENT, persona_mbti=None):
     if mode not in LearningSession.Mode.values:
         raise ValueError("지원하지 않는 학습 모드입니다.")
+    persona_mbti = persona_mbti or DEFAULT_PERSONA_MBTI[mode]
+    if persona_mbti not in dict(MBTI_CHOICES):
+        raise ValueError("지원하지 않는 MBTI 설정입니다.")
     session = LearningSession.objects.create(
         owner=owner,
         project=project,
         title=project.name,
         mode=mode,
+        persona_mbti=persona_mbti,
     )
     if mode == LearningSession.Mode.TEACHER:
         role = Message.Role.AI_TEACHER

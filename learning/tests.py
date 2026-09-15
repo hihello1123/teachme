@@ -51,6 +51,18 @@ class LearningFlowTests(TestCase):
         self.assertContains(response, "AI 선생님 모드")
         self.assertContains(response, 'name="mode" value="teacher"')
 
+    def test_project_start_session_uses_submitted_mbti_persona(self):
+        self.ready_material()
+
+        response = self.client.post(
+            reverse("learning:project_start_session", args=[self.project.id]),
+            {"mode": LearningSession.Mode.TEACHER, "persona_mbti": "ENFP"},
+        )
+        session = LearningSession.objects.get(project=self.project)
+
+        self.assertRedirects(response, reverse("learning:session_detail", args=[session.id]))
+        self.assertEqual(session.persona_mbti, "ENFP")
+
     def test_teacher_chat_labels_the_ai_teacher_and_renders_markdown_lists(self):
         session = start_learning_session(self.project, self.user, mode=LearningSession.Mode.TEACHER)
         Message.objects.create(session=session, role=Message.Role.AI_TEACHER, content="핵심 내용:\n* 첫 번째 항목\n* 두 번째 항목")

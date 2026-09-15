@@ -7,11 +7,20 @@
     <h1>{{ project.name }}</h1>
     <p class="muted">{{ project.description|default:'이 프로젝트의 PDF 자료만 AI 학생이 참고합니다.' }}</p>
   </div>
-  <form class="project-mode-actions" method="post" action="{% url 'learning:project_start_session' project.id %}">
-    {% csrf_token %}
-    <button class="project-mode-button student" type="submit" name="mode" value="student">AI 학생 모드</button>
-    <button class="project-mode-button teacher" type="submit" name="mode" value="teacher">AI 선생님 모드</button>
-  </form>
+  <div class="project-mode-actions">
+    <form method="post" action="{% url 'learning:project_start_session' project.id %}">
+      {% csrf_token %}
+      <label for="student-mbti">AI 학생 MBTI</label>
+      <select id="student-mbti" name="persona_mbti">{% for value, label in mbti_choices %}<option value="{{ value }}"{% if value == 'INFP' %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+      <button class="project-mode-button student" type="submit" name="mode" value="student">AI 학생 모드</button>
+    </form>
+    <form method="post" action="{% url 'learning:project_start_session' project.id %}">
+      {% csrf_token %}
+      <label for="teacher-mbti">AI 선생님 MBTI</label>
+      <select id="teacher-mbti" name="persona_mbti">{% for value, label in mbti_choices %}<option value="{{ value }}"{% if value == 'INTJ' %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+      <button class="project-mode-button teacher" type="submit" name="mode" value="teacher">AI 선생님 모드</button>
+    </form>
+  </div>
 </header>
 
 <section class="project-workspace">

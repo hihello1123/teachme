@@ -7,6 +7,7 @@ from django.conf import settings
 from .base import BaseLLMProvider
 from .prompts import AI_STUDENT_SYSTEM_PROMPT, AI_TEACHER_SYSTEM_PROMPT, REPORT_SYSTEM_PROMPT
 from ..rubrics import format_topic_rubric
+from ..personas import persona_style
 
 
 class OllamaLLMProvider(BaseLLMProvider):
@@ -57,8 +58,11 @@ class OllamaLLMProvider(BaseLLMProvider):
         return explanation_text, response_text
 
     def generate_student_reply(self, session, messages, reference_context: str = "") -> str:
+        mbti = session.persona_mbti or "INFP"
         prompt = (
             f"{AI_STUDENT_SYSTEM_PROMPT}\n\n학습 프로젝트: {session.title}\n"
+            f"AI 성향 (MBTI): {mbti}\n대화 스타일: {persona_style(mbti, session.mode)}\n"
+            "이 성향은 말투와 질문 방식에만 반영하고, 자료 근거와 역할 규칙은 바꾸지 않는다.\n"
             f"강의록 참고 자료:\n{reference_context or '제공된 자료 없음'}\n\n"
             f"대화:\n{self._conversation(messages)}\n\n"
             "참고 자료를 판단 기준으로 사용하되, 정답을 먼저 설명하지 말고 학생의 질문으로 유도하세요. "
@@ -67,8 +71,11 @@ class OllamaLLMProvider(BaseLLMProvider):
         return self._generate(prompt)
 
     def generate_teacher_reply(self, session, messages, reference_context: str = "") -> str:
+        mbti = session.persona_mbti or "INTJ"
         prompt = (
             f"{AI_TEACHER_SYSTEM_PROMPT}\n\n학습 프로젝트: {session.title}\n"
+            f"AI 성향 (MBTI): {mbti}\n대화 스타일: {persona_style(mbti, session.mode)}\n"
+            "이 성향은 말투와 설명 방식에만 반영하고, 자료 근거와 역할 규칙은 바꾸지 않는다.\n"
             f"강의록 참고 자료:\n{reference_context}\n\n"
             f"대화:\n{self._conversation(messages)}\n\n"
             "참고 자료의 내용과 표시된 페이지 근거만 사용해 AI 선생님의 다음 응답을 작성하세요."
