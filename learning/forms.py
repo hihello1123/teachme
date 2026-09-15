@@ -59,16 +59,9 @@ class UserMaterialForm(forms.Form):
 
     def clean_files(self):
         files = self.cleaned_data["files"]
-        if len(files) > settings.MAX_USER_MATERIAL_FILES_PER_UPLOAD:
-            raise forms.ValidationError(f"한 번에 최대 {settings.MAX_USER_MATERIAL_FILES_PER_UPLOAD}개 PDF까지 업로드할 수 있습니다.")
-        total_size = sum(file.size for file in files)
-        if total_size > settings.MAX_USER_MATERIAL_TOTAL_UPLOAD_SIZE:
-            raise forms.ValidationError("한 번의 업로드는 총 30MB 이하여야 합니다.")
         for file in files:
             if not file.name.lower().endswith(".pdf"):
                 raise forms.ValidationError("PDF 파일만 업로드할 수 있습니다.")
-            if file.size > settings.MAX_USER_MATERIAL_SIZE:
-                raise forms.ValidationError("자료 크기는 15MB 이하여야 합니다.")
             if file.read(4) != b"%PDF":
                 raise forms.ValidationError("올바른 PDF 파일이 아닙니다.")
             file.seek(0)

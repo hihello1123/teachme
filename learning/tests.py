@@ -302,18 +302,19 @@ class LearningFlowTests(TestCase):
         ])
 
     @override_settings(MAX_USER_MATERIAL_FILES_PER_UPLOAD=1)
-    def test_project_upload_rejects_more_than_the_configured_file_limit(self):
-        first_pdf = SimpleUploadedFile("first.pdf", b"%PDF-1.4 first")
-        second_pdf = SimpleUploadedFile("second.pdf", b"%PDF-1.4 second")
+    @patch("learning.views.enqueue_user_material_index")
+    def test_project_upload_accepts_any_file_count_when_within_user_storage_quota(self, enqueue_index):
+        files = [SimpleUploadedFile(f"file-{index}.pdf", b"%PDF-1.4 document") for index in range(4)]
 
-        response = self.client.post(
-            reverse("learning:project_material_upload", args=[self.project.id]),
-            {"files": [first_pdf, second_pdf]},
-        )
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(
+                reverse("learning:project_material_upload", args=[self.project.id]),
+                {"files": files},
+            )
 
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "한 번에 최대 1개")
-        self.assertFalse(UserMaterial.objects.filter(project=self.project).exists())
+        self.assertRedirects(response, reverse("learning:project_detail", args=[self.project.id]))
+        self.assertEqual(UserMaterial.objects.filter(project=self.project).count(), 4)
+        self.assertEqual(enqueue_index.call_count, 4)
 
     @override_settings(MAX_USER_MATERIAL_TOTAL_STORAGE=10)
     def test_project_upload_rejects_files_that_exceed_the_user_storage_quota(self):
