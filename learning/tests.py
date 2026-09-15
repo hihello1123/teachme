@@ -63,6 +63,24 @@ class LearningFlowTests(TestCase):
         self.assertRedirects(response, reverse("learning:session_detail", args=[session.id]))
         self.assertEqual(session.persona_mbti, "ENFP")
 
+    def test_settings_modal_preferences_are_used_for_new_sessions(self):
+        self.ready_material()
+        settings_response = self.client.post(
+            reverse("learning:persona_preferences"),
+            {"student_mbti": "ISFJ", "teacher_mbti": "ENFP", "next": reverse("learning:project_detail", args=[self.project.id])},
+        )
+
+        self.assertRedirects(settings_response, reverse("learning:project_detail", args=[self.project.id]))
+        response = self.client.post(
+            reverse("learning:project_start_session", args=[self.project.id]),
+            {"mode": LearningSession.Mode.TEACHER},
+        )
+        session = LearningSession.objects.get(project=self.project)
+
+        self.assertRedirects(response, reverse("learning:session_detail", args=[session.id]))
+        self.assertEqual(session.persona_mbti, "ENFP")
+        self.assertContains(self.client.get(reverse("learning:project_detail", args=[self.project.id])), 'value="ENFP" selected', html=False)
+
     def test_teacher_chat_labels_the_ai_teacher_and_renders_markdown_lists(self):
         session = start_learning_session(self.project, self.user, mode=LearningSession.Mode.TEACHER)
         Message.objects.create(session=session, role=Message.Role.AI_TEACHER, content="핵심 내용:\n* 첫 번째 항목\n* 두 번째 항목")

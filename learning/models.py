@@ -109,6 +109,12 @@ class LearningSession(models.Model):
         return self.title
 
 
+class LearningPersonaPreference(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="learning_persona_preference")
+    student_mbti = models.CharField(max_length=4, choices=MBTI_CHOICES, default="INFP")
+    teacher_mbti = models.CharField(max_length=4, choices=MBTI_CHOICES, default="INTJ")
+
+
 class EmailVerification(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="email_verification")
     token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)

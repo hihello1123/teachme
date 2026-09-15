@@ -11,11 +11,12 @@ from django.db.models import Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET, require_POST
 
 from .access import verified_user_required
 from .forms import LoginForm, MessageForm, ProjectForm, SignUpForm, UserMaterialForm
-from .models import EmailVerification, EvaluationReport, LearningSession, MBTI_CHOICES, Project, UserMaterial
+from .models import EmailVerification, EvaluationReport, LearningPersonaPreference, LearningSession, MBTI_CHOICES, Project, UserMaterial
 from .services import add_user_message, complete_learning_session, generate_ai_reply, start_learning_session
 from .tasks import enqueue_user_material_index
 
@@ -135,6 +136,26 @@ def owned_project(request, project_id): return get_object_or_404(Project, pk=pro
 
 
 @verified_user_required
+@require_POST
+def persona_preferences(request):
+    student_mbti = request.POST.get("student_mbti", "")
+    teacher_mbti = request.POST.get("teacher_mbti", "")
+    valid_mbti = dict(MBTI_CHOICES)
+    if student_mbti not in valid_mbti or teacher_mbti not in valid_mbti:
+        messages.error(request, "지원하지 않는 MBTI 설정입니다.")
+    else:
+        preference, _ = LearningPersonaPreference.objects.get_or_create(user=request.user)
+        preference.student_mbti = student_mbti
+        preference.teacher_mbti = teacher_mbti
+        preference.save(update_fields=["student_mbti", "teacher_mbti"])
+        messages.success(request, "AI 학생과 AI 선생님 성향을 저장했습니다.")
+    next_url = request.POST.get("next", "")
+    if url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return redirect(next_url)
+    return redirect("learning:project_list")
+
+
+@verified_user_required
 @require_GET
 def project_list(request):
     projects = Project.objects.filter(owner=request.user).prefetch_related("materials", "sessions")
@@ -186,6 +207,9 @@ def project_start_session(request, project_id):
         return redirect("learning:project_detail", project_id=project.id)
     mode = request.POST.get("mode", LearningSession.Mode.STUDENT)
     persona_mbti = request.POST.get("persona_mbti")
+    if not persona_mbti:
+        preference, _ = LearningPersonaPreference.objects.get_or_create(user=request.user)
+        persona_mbti = preference.student_mbti if mode == LearningSession.Mode.STUDENT else preference.teacher_mbti
     try:
         session = start_learning_session(project, owner=request.user, mode=mode, persona_mbti=persona_mbti)
     except ValueError as error:

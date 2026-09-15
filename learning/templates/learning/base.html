@@ -9,13 +9,28 @@
   <link rel="icon" type="image/png" sizes="1024x1024" href="{% static 'branding/teachme-icon.png' %}">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css">
-  <link rel="stylesheet" href="{% static 'css/style.css' %}?v=project-workspace-4">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}?v=persona-settings-1">
 </head>
 <body>
   <header class="site-header">
     <a class="brand" href="{% url 'learning:home' %}"><img class="brand-icon" src="{% static 'branding/teachme-icon.svg' %}" alt="" width="40" height="40">티치미</a>
-    <nav>{% if request.user.is_authenticated %}<a href="{% url 'learning:project_list' %}">내 프로젝트</a><a href="{% url 'learning:session_list' %}">지난 학습</a><form method="post" action="{% url 'learning:logout' %}">{% csrf_token %}<button class="nav-button">로그아웃</button></form>{% else %}<a href="{% url 'learning:login' %}">로그인</a><a href="{% url 'learning:signup' %}">회원가입</a>{% endif %}</nav>
+    <nav>{% if request.user.is_authenticated %}<a href="{% url 'learning:project_list' %}">내 프로젝트</a><a href="{% url 'learning:session_list' %}">지난 학습</a><button class="nav-button settings-trigger" type="button" data-open-settings aria-label="AI 성향 설정" title="AI 성향 설정">⚙</button><form method="post" action="{% url 'learning:logout' %}">{% csrf_token %}<button class="nav-button">로그아웃</button></form>{% else %}<a href="{% url 'learning:login' %}">로그인</a><a href="{% url 'learning:signup' %}">회원가입</a>{% endif %}</nav>
   </header>
+  {% if request.user.is_authenticated %}
+    <dialog id="persona-settings" class="settings-dialog" aria-labelledby="settings-title">
+      <form method="post" action="{% url 'learning:persona_preferences' %}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="">
+        <div class="settings-dialog-header"><div><p class="eyebrow">AI 성향</p><h2 id="settings-title">대화 설정</h2></div><button class="dialog-close" type="button" data-close-settings aria-label="닫기">×</button></div>
+        <p class="muted">MBTI는 말투와 질문·설명 방식을 조절하며, 자료 근거와 평가 기준은 바꾸지 않습니다.</p>
+        <label for="student-mbti-setting">AI 학생 MBTI</label>
+        <select id="student-mbti-setting" name="student_mbti">{% for value, label in mbti_choices %}<option value="{{ value }}"{% if value == learning_persona_preference.student_mbti %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+        <label for="teacher-mbti-setting">AI 선생님 MBTI</label>
+        <select id="teacher-mbti-setting" name="teacher_mbti">{% for value, label in mbti_choices %}<option value="{{ value }}"{% if value == learning_persona_preference.teacher_mbti %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+        <div class="settings-dialog-actions"><button class="button secondary" type="button" data-close-settings>취소</button><button type="submit">저장</button></div>
+      </form>
+    </dialog>
+  {% endif %}
   <main class="{% block main_class %}container{% endblock %}">
     {% if messages %}
       {% for message in messages %}
@@ -24,5 +39,16 @@
     {% endif %}
     {% block content %}{% endblock %}
   </main>
+  {% if request.user.is_authenticated %}
+    <script>
+      const settingsDialog = document.querySelector('#persona-settings');
+      document.querySelector('[data-open-settings]').addEventListener('click', () => {
+        settingsDialog.querySelector('input[name="next"]').value = window.location.pathname + window.location.search;
+        settingsDialog.showModal();
+      });
+      settingsDialog.querySelectorAll('[data-close-settings]').forEach((button) => button.addEventListener('click', () => settingsDialog.close()));
+      settingsDialog.addEventListener('click', (event) => { if (event.target === settingsDialog) settingsDialog.close(); });
+    </script>
+  {% endif %}
 </body>
 </html>
