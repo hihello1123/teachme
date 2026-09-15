@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 from .lecture_notes import get_lecture_context
 from .llm.ollama import OllamaLLMProvider
-from .models import EmailVerification, LectureChunk, LectureMaterial, LearningSession, Message, Project, Subject, Topic, UserMaterial, UserMaterialChunk
+from .models import EmailVerification, EvaluationReport, LectureChunk, LectureMaterial, LearningSession, Message, Project, Subject, Topic, UserMaterial, UserMaterialChunk
 from .services import (
     _normalize_report_data,
     _validate_report_data,
@@ -103,7 +103,7 @@ class LearningFlowTests(TestCase):
 
         response = self.client.post(reverse("learning:complete_session", args=[session.id]))
         session.refresh_from_db()
-        self.assertEqual(session.status, LearningSession.Status.COMPLETED)
+        self.assertEqual(session.status, LearningSession.Status.ACTIVE)
         self.assertRedirects(response, reverse("learning:report_detail", args=[session.report.id]))
         report_page = self.client.get(response.url)
         self.assertContains(report_page, "학습 리포트")
@@ -113,6 +113,34 @@ class LearningFlowTests(TestCase):
         self.assertContains(report_page, "다음 학습 질문")
         self.assertEqual(len(session.report.next_questions), 3)
         self.assertEqual(session.report.average_score, 70)
+
+    def test_student_report_keeps_session_active_and_can_be_refreshed_after_more_messages(self):
+        self.ready_material()
+        session = start_learning_session(self.project, self.user)
+        self.client.post(
+            reverse("learning:add_message", args=[session.id]),
+            {"content": "스택은 마지막에 넣은 자료를 먼저 꺼내는 자료구조입니다."},
+        )
+
+        first_report_response = self.client.post(reverse("learning:complete_session", args=[session.id]))
+        session.refresh_from_db()
+
+        self.assertEqual(session.status, LearningSession.Status.ACTIVE)
+        self.assertRedirects(first_report_response, reverse("learning:report_detail", args=[session.report.id]))
+        report_id = session.report.id
+        follow_up_response = self.client.post(
+            reverse("learning:add_message", args=[session.id]),
+            {"content": "예를 들면 접시를 쌓아 두었다가 맨 위 접시부터 꺼냅니다."},
+        )
+        self.assertRedirects(follow_up_response, reverse("learning:session_detail", args=[session.id]))
+
+        refreshed_report_response = self.client.post(reverse("learning:complete_session", args=[session.id]))
+        session.refresh_from_db()
+
+        self.assertEqual(session.status, LearningSession.Status.ACTIVE)
+        self.assertEqual(session.report.id, report_id)
+        self.assertEqual(EvaluationReport.objects.filter(session=session).count(), 1)
+        self.assertRedirects(refreshed_report_response, reverse("learning:report_detail", args=[report_id]))
 
     def test_completed_teacher_session_returns_to_session_list_without_a_report(self):
         self.ready_material()
@@ -274,12 +302,12 @@ class LearningFlowTests(TestCase):
         self.assertEqual(first_report.id, second_report.id)
         self.assertEqual(session.messages.count(), 1)
 
-    def test_completed_session_rejects_new_messages(self):
-        session = start_learning_session(self.project, self.user)
+    def test_completed_teacher_session_rejects_new_messages(self):
+        session = start_learning_session(self.project, self.user, mode=LearningSession.Mode.TEACHER)
         complete_learning_session(session.id)
 
         with self.assertRaises(ValueError):
-            add_user_message(session.id, "추가 설명")
+            add_user_message(session.id, "추가 질문")
 
     def test_main_navigation_pages_render(self):
         self.assertContains(self.client.get(reverse("learning:home")), "티치미")

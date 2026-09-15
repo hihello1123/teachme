@@ -204,7 +204,16 @@ def session_detail(request, session_id):
     form = MessageForm()
     if session.mode == LearningSession.Mode.TEACHER:
         form.fields["content"].widget.attrs["placeholder"] = "AI 선생님에게 궁금한 내용을 질문해 주세요."
-    return render(request, "learning/chat.html", {"session": session, "chat_messages": session.messages.all(), "form": form})
+    return render(
+        request,
+        "learning/chat.html",
+        {
+            "session": session,
+            "chat_messages": session.messages.all(),
+            "form": form,
+            "existing_report": EvaluationReport.objects.filter(session=session).first(),
+        },
+    )
 
 @verified_user_required
 @require_POST

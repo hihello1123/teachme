@@ -31,8 +31,9 @@
   </form>
   <form id="complete-form" method="post" action="{% url 'learning:complete_session' session.id %}">
     {% csrf_token %}
-    <button class="button secondary" type="submit">{% if session.mode == 'teacher' %}대화 종료{% else %}설명 완료 · 리포트 보기{% endif %}</button>
+    <button class="button secondary" type="submit">{% if session.mode == 'teacher' %}대화 종료{% elif existing_report %}리포트 새로 추출{% else %}리포트 추출{% endif %}</button>
   </form>
+  {% if session.mode == 'student' and existing_report %}<a class="button secondary" href="{% url 'learning:report_detail' existing_report.id %}">현재 리포트 보기</a>{% endif %}
   <p id="chat-error" class="notice chat-error" hidden></p>
   {% for message in messages %}
     {% if 'chat-error' in message.tags %}<p class="notice chat-error">{{ message }}</p>{% endif %}

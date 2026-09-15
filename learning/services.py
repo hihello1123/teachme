@@ -276,16 +276,18 @@ def generate_evaluation_report(session):
     data = _normalize_report_data(data)
     _validate_report_data(data)
     data.pop("average_score")
-    return EvaluationReport.objects.create(session=session, **data)
+    report, _ = EvaluationReport.objects.update_or_create(session=session, defaults=data)
+    return report
 
 
 @transaction.atomic
 def complete_learning_session(session_id):
     session = LearningSession.objects.select_for_update().get(pk=session_id)
+    if session.mode == LearningSession.Mode.STUDENT:
+        return generate_evaluation_report(session)
     if session.status == LearningSession.Status.COMPLETED:
-        return session.report if session.mode == LearningSession.Mode.STUDENT else None
-    report = generate_evaluation_report(session) if session.mode == LearningSession.Mode.STUDENT else None
+        return None
     session.status = LearningSession.Status.COMPLETED
     session.ended_at = timezone.now()
     session.save(update_fields=["status", "ended_at"])
-    return report
+    return None
