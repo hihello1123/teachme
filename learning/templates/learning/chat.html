@@ -1,10 +1,10 @@
 {% extends 'learning/base.html' %}
-{% block title %}{{ session.topic.name }} 학습 | 티치미{% endblock %}
+{% block title %}{{ session.title }} 학습 | 티치미{% endblock %}
 {% block content %}
 <section class="chat-header">
-  <p class="eyebrow">{{ session.subject.name }}</p>
-  <h1>{{ session.topic.name }}</h1>
-  <p>AI 학생의 질문에 답하며 설명을 다듬어 보세요.</p>
+  <p class="eyebrow">내 프로젝트</p>
+  <h1>{{ session.title }}</h1>
+  <p>올린 자료를 바탕으로 AI 학생에게 설명해 보세요.</p>
 </section>
 <section id="chat-box" class="chat-box" aria-label="학습 대화">
   {% for message in chat_messages %}

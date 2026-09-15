@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-labelledby="title desc">
+  <title id="title">TeachMe app icon</title>
+  <desc id="desc">An open book and a conversation spark for guided learning.</desc>
+  <rect width="1024" height="1024" fill="#173427"/>
+  <rect x="76" y="76" width="872" height="872" rx="192" fill="#203b2e"/>
+  <path d="M199 326c118-26 229 3 313 77v364c-84-74-195-103-313-77V326Z" fill="#e9ddb8"/>
+  <path d="M825 326c-118-26-229 3-313 77v364c84-74 195-103 313-77V326Z" fill="#f5e8bf"/>
+  <path d="M512 403v364" fill="none" stroke="#c6b883" stroke-width="18" stroke-linecap="round"/>
+  <path d="M252 416c77-15 150 3 215 52M252 504c77-15 150 3 215 52M252 592c77-15 150 3 215 52" fill="none" stroke="#78906f" stroke-width="22" stroke-linecap="round"/>
+  <path d="M772 416c-77-15-150 3-215 52M772 504c-77-15-150 3-215 52M772 592c-77-15-150 3-215 52" fill="none" stroke="#78906f" stroke-width="22" stroke-linecap="round"/>
+  <path d="M614 194c92 0 160 53 160 124 0 71-68 124-160 124-23 0-45-3-64-9l-81 44 24-74c-24-23-39-52-39-85 0-71 68-124 160-124Z" fill="#b9d9ac"/>
+  <circle cx="555" cy="318" r="18" fill="#173427"/>
+  <circle cx="614" cy="318" r="18" fill="#173427"/>
+  <circle cx="673" cy="318" r="18" fill="#173427"/>
+  <path d="M508 826h307" stroke="#9dd7a7" stroke-width="20" stroke-linecap="round" opacity=".9"/>
+</svg>

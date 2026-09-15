@@ -6,20 +6,19 @@ from django.utils import timezone
 
 from .lecture_notes import get_lecture_context
 from .llm import get_llm_provider
-from .models import EvaluationReport, LearningSession, Message, Topic
+from .models import EvaluationReport, LearningSession, Message, Project
 
 
-def start_learning_session(topic_id):
-    topic = Topic.objects.select_related("subject").get(pk=topic_id)
+def start_learning_session(project, owner=None):
     session = LearningSession.objects.create(
-        subject=topic.subject,
-        topic=topic,
-        title=f"{topic.subject.name} - {topic.name}",
+        owner=owner,
+        project=project,
+        title=project.name,
     )
     Message.objects.create(
         session=session,
         role=Message.Role.AI_STUDENT,
-        content=f"선생님, {topic.name}에 대해 제가 이해할 수 있게 설명해 주세요.",
+        content="선생님, 올려 주신 자료에서 먼저 설명해 보고 싶은 내용을 알려주세요.",
     )
     return session
 
@@ -179,6 +178,24 @@ def _coerce_text(value):
     return str(value)
 
 
+def _score_response_from_checks(response_checks):
+    if not isinstance(response_checks, list):
+        return None
+    weights = {
+        "answered": 1,
+        "partial": 0.5,
+        "unanswered": 0,
+    }
+    statuses = [
+        check.get("status")
+        for check in response_checks
+        if isinstance(check, dict) and check.get("status") in weights
+    ]
+    if not statuses:
+        return 0
+    return _clamp_score(100 * sum(weights[status] for status in statuses) / len(statuses))
+
+
 def _normalize_report_data(data):
     if not isinstance(data, dict):
         return data
@@ -208,7 +225,8 @@ def _normalize_report_data(data):
         elif field in normalized:
             normalized[field] = _coerce_score(normalized[field])
 
-    normalized["response_score"] = None
+    response_score = _score_response_from_checks(normalized.get("response_checks"))
+    normalized["response_score"] = response_score
     if all(field in normalized for field in score_fields):
         scores = [normalized[field] for field in score_fields]
         normalized["average_score"] = int(sum(scores) / len(scores) + 0.5)
@@ -224,6 +242,7 @@ def _normalize_report_data(data):
             normalized[field] = _coerce_text(normalized[field])
     normalized.pop("concept_checks", None)
     normalized.pop("quality_checks", None)
+    normalized.pop("response_checks", None)
     return normalized
 
 

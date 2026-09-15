@@ -62,6 +62,8 @@ SUBJECT_RUBRICS = {
 
 
 def get_topic_rubric(session):
+    if session.project_id or not session.subject_id or not session.topic_id:
+        return []
     return TOPIC_RUBRICS.get((session.subject.name, session.topic.name)) or SUBJECT_RUBRICS.get(session.subject.name, [])
 
 

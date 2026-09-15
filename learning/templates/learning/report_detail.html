@@ -1,10 +1,14 @@
 {% extends 'learning/base.html' %}
 {% block title %}학습 리포트 | 티치미{% endblock %}
 {% block content %}
-<p class="eyebrow">{{ report.session.subject.name }} · {{ report.session.topic.name }}</p>
+<p class="eyebrow">{% if report.session.project %}{{ report.session.project.name }}{% else %}이전 학습 기록{% endif %}</p>
 <h1>학습 리포트</h1>
 <p class="muted">{{ report.created_at|date:'Y년 n월 j일 H:i' }} 생성</p>
 <section class="card"><h2>전체 요약</h2><p>{{ report.summary }}</p></section>
+<section class="score-grid score-summary-grid">
+  <article class="card"><span>내 설명 점수</span><strong>{{ report.average_score }}점</strong><small>개념 정확도·명확성·논리성·예시 활용의 평균</small></article>
+  <article class="card"><span>질문 대응 점수</span><strong>{% if report.response_score is not None %}{{ report.response_score }}점{% else %}평가 전{% endif %}</strong><small>AI 학생의 질문에 실제로 답한 정도</small></article>
+</section>
 <section class="score-grid">
   <article class="card"><span>개념 정확도</span><strong>{{ report.accuracy_score }}점</strong></article>
   <article class="card"><span>설명 명확성</span><strong>{{ report.clarity_score }}점</strong></article>
@@ -20,5 +24,5 @@
   <article class="card"><h2>복습 추천</h2><p>{{ report.review_recommendations|linebreaksbr }}</p></article>
   <article class="card"><h2>다음 학습 질문</h2>{% for question in report.next_questions %}<p>{{ forloop.counter }}. {{ question }}</p>{% endfor %}</article>
 </section>
-<a class="button" href="{% url 'learning:subject_list' %}">다시 학습하기</a>
+{% if report.session.project %}<a class="button" href="{% url 'learning:project_detail' report.session.project.id %}">프로젝트로 돌아가기</a>{% else %}<a class="button" href="{% url 'learning:project_list' %}">프로젝트로 돌아가기</a>{% endif %}
 {% endblock %}

@@ -34,9 +34,31 @@ class OllamaLLMProvider(BaseLLMProvider):
     def _conversation(messages) -> str:
         return "\n".join(f"{message.get_role_display()}: {message.content}" for message in messages)
 
+    @staticmethod
+    def _report_evidence(messages) -> tuple[str, str]:
+        user_explanations = [message.content for message in messages if message.role == "user"]
+        pending_question = None
+        question_response_pairs = []
+        for message in messages:
+            if message.role == "ai_student":
+                if pending_question is not None:
+                    question_response_pairs.append((pending_question, "응답 없음"))
+                pending_question = message.content
+            elif message.role == "user" and pending_question is not None:
+                question_response_pairs.append((pending_question, message.content))
+                pending_question = None
+        if pending_question is not None:
+            question_response_pairs.append((pending_question, "응답 없음"))
+        explanation_text = "\n".join(f"사용자: {content}" for content in user_explanations) or "사용자 설명 없음"
+        response_text = "\n\n".join(
+            f"AI 학생 질문: {question}\n사용자 응답: {response}"
+            for question, response in question_response_pairs
+        ) or "질문·응답 쌍 없음"
+        return explanation_text, response_text
+
     def generate_student_reply(self, session, messages, reference_context: str = "") -> str:
         prompt = (
-            f"{AI_STUDENT_SYSTEM_PROMPT}\n\n학습 주제: {session.topic.name}\n"
+            f"{AI_STUDENT_SYSTEM_PROMPT}\n\n학습 프로젝트: {session.title}\n"
             f"강의록 참고 자료:\n{reference_context or '제공된 자료 없음'}\n\n"
             f"대화:\n{self._conversation(messages)}\n\n"
             "참고 자료를 판단 기준으로 사용하되, 정답을 먼저 설명하지 말고 학생의 질문으로 유도하세요. "
@@ -46,20 +68,23 @@ class OllamaLLMProvider(BaseLLMProvider):
 
     def generate_report(self, session, messages, reference_context: str = "") -> dict:
         fields = (
-            "summary, accuracy_score, clarity_score, logic_score, example_score, response_score(null), "
+            "summary, accuracy_score, clarity_score, logic_score, example_score, response_score, "
             "average_score, misconception_risk(low|medium|high), strong_points, weak_points, "
             "missing_core_concepts, misconceptions, review_recommendations, next_questions, "
-            "concept_checks, quality_checks"
+            "concept_checks, quality_checks, response_checks"
         )
+        user_explanations, question_response_pairs = self._report_evidence(messages)
         prompt = (
-            f"{REPORT_SYSTEM_PROMPT}\n\n학습 과목: {session.subject.name}\n"
-            f"학습 주제: {session.topic.name}\n"
-            f"학습 목표: {session.topic.description or '제공되지 않음'}\n"
+            f"{REPORT_SYSTEM_PROMPT}\n\n학습 프로젝트: {session.title}\n"
+            f"학습 목표: {session.project.description or '제공되지 않음'}\n"
             f"핵심 개념 루브릭:\n{format_topic_rubric(session)}\n"
             f"강의록 참고 자료:\n{reference_context or '제공된 자료 없음'}\n\n"
-            f"대화:\n{self._conversation(messages)}\n\n"
+            f"사용자 설명:\n{user_explanations}\n\n"
+            f"AI 질문과 사용자 응답:\n{question_response_pairs}\n\n"
+            "사용자 설명만 개념 정확도·명확성·논리성·예시 활용의 근거로 사용하세요. "
+            "AI 학생 질문은 질문 대응 판정의 문맥일 뿐, 사용자의 지식 근거가 아닙니다.\n\n"
             f"다음 키만 가진 JSON 객체로 답하세요: {fields}. "
-            "점수 필드는 반드시 0으로 두세요. 최종 점수는 서버가 concept_checks와 quality_checks로 계산합니다."
+            "점수 필드는 반드시 0으로 두세요. 서버가 concept_checks, quality_checks, response_checks로 각각 계산합니다."
         )
         try:
             return json.loads(self._generate(prompt, format_json=True))

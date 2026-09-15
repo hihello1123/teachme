@@ -1,4 +1,8 @@
+import uuid
+
+from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
 
 class Subject(models.Model):
@@ -56,13 +60,29 @@ class LectureChunk(models.Model):
         return f"{self.material.title} {self.page_number}쪽"
 
 
+class Project(models.Model):
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="projects")
+    name = models.CharField(max_length=120)
+    description = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [models.UniqueConstraint(fields=["owner", "name"], name="unique_project_per_owner")]
+
+    def __str__(self):
+        return self.name
+
+
 class LearningSession(models.Model):
     class Status(models.TextChoices):
         ACTIVE = "active", "진행 중"
         COMPLETED = "completed", "완료"
 
-    subject = models.ForeignKey(Subject, on_delete=models.PROTECT, related_name="sessions")
-    topic = models.ForeignKey(Topic, on_delete=models.PROTECT, related_name="sessions")
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.CASCADE, related_name="learning_sessions")
+    project = models.ForeignKey(Project, null=True, blank=True, on_delete=models.SET_NULL, related_name="sessions")
+    subject = models.ForeignKey(Subject, null=True, blank=True, on_delete=models.PROTECT, related_name="sessions")
+    topic = models.ForeignKey(Topic, null=True, blank=True, on_delete=models.PROTECT, related_name="sessions")
     title = models.CharField(max_length=200)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.ACTIVE)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -73,6 +93,56 @@ class LearningSession(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class EmailVerification(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="email_verification")
+    token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    expires_at = models.DateTimeField()
+    verified_at = models.DateTimeField(null=True, blank=True)
+    last_sent_at = models.DateTimeField(null=True, blank=True)
+    send_count = models.PositiveSmallIntegerField(default=0)
+
+    @property
+    def is_valid(self):
+        return self.verified_at is None and self.expires_at >= timezone.now()
+
+    @property
+    def is_verified(self):
+        return self.verified_at is not None
+
+
+class UserMaterial(models.Model):
+    class Status(models.TextChoices):
+        PROCESSING = "processing", "처리 중"
+        READY = "ready", "준비 완료"
+        FAILED = "failed", "처리 실패"
+
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="materials")
+    project = models.ForeignKey(Project, null=True, blank=True, on_delete=models.CASCADE, related_name="materials")
+    subject = models.ForeignKey(Subject, null=True, blank=True, on_delete=models.SET_NULL, related_name="user_materials")
+    title = models.CharField(max_length=255)
+    file = models.FileField(upload_to="materials/%Y/%m/%d")
+    size_bytes = models.PositiveIntegerField(default=0)
+    page_count = models.PositiveIntegerField(default=0)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PROCESSING)
+    error_message = models.CharField(max_length=255, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    indexed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
+class UserMaterialChunk(models.Model):
+    material = models.ForeignKey(UserMaterial, on_delete=models.CASCADE, related_name="chunks")
+    page_number = models.PositiveIntegerField()
+    content = models.TextField()
+    embedding = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        ordering = ["material", "page_number"]
+        constraints = [models.UniqueConstraint(fields=["material", "page_number"], name="unique_user_material_page")]
 
 
 class Message(models.Model):
@@ -122,10 +192,8 @@ class EvaluationReport(models.Model):
             self.clarity_score,
             self.logic_score,
             self.example_score,
-            self.response_score,
         ]
-        evaluated_scores = [score for score in scores if score is not None]
-        return int(sum(evaluated_scores) / len(evaluated_scores) + 0.5)
+        return int(sum(scores) / len(scores) + 0.5)
 
     def __str__(self):
         return f"{self.session.title} 리포트"

@@ -1,0 +1,13 @@
+{% extends 'learning/base.html' %}
+{% block title %}내 프로젝트 | 티치미{% endblock %}
+{% block content %}
+<header class="project-list-header"><div><h1>내 학습 프로젝트</h1><p class="muted">프로젝트마다 자료와 임베딩, 학습 대화, 리포트를 분리해 관리합니다.</p></div><a class="button" href="{% url 'learning:project_create' %}">새 프로젝트 만들기</a></header>
+<section class="project-list-section">
+<div class="project-section-heading"><div><p class="eyebrow">기존 프로젝트</p><h2>계속 학습하기</h2></div></div>
+<div class="session-list">
+{% for project in projects %}
+  <a class="card selectable" href="{% url 'learning:project_detail' project.id %}"><p class="eyebrow">{{ project.materials.count }}개 자료 · {{ project.sessions.count }}회 학습</p><h2>{{ project.name }}</h2><p>{{ project.description|default:'자료를 올리고 나만의 학습 범위를 만들어 보세요.' }}</p></a>
+{% empty %}<p>첫 프로젝트를 만들고 PDF 자료를 올려 보세요.</p>{% endfor %}
+</div>
+</section>
+{% endblock %}

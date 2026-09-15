@@ -68,9 +68,14 @@ uv sync
 uv run python manage.py migrate
 uv run python manage.py seed_learning_data
 
-# 6. 서버 실행
+# 6. PDF 자료 백그라운드 처리자 실행 (별도 터미널)
+uv run python manage.py qcluster
+
+# 7. 서버 실행
 uv run python manage.py runserver
 ```
+
+`qcluster`는 업로드된 PDF를 파싱하고 임베딩하는 DB 기반 백그라운드 작업자입니다. 이 프로세스가 실행 중이지 않으면 자료는 `처리 중` 상태에 머물며 학습에 사용되지 않습니다. 현재는 Redis 없이 시작할 수 있도록 Django Q2의 ORM 큐를 사용합니다.
 
 브라우저에서 아래 주소를 엽니다.
 
@@ -90,9 +95,17 @@ DJANGO_SECRET_KEY=<새로 생성한_긴_무작위_비밀키>
 DEBUG=False
 ALLOWED_HOSTS=teachme.example.com
 CSRF_TRUSTED_ORIGINS=https://teachme.example.com
+EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
+EMAIL_HOST=smtp.example.com
+EMAIL_PORT=587
+EMAIL_HOST_USER=<SMTP_사용자>
+EMAIL_HOST_PASSWORD=<SMTP_비밀번호>
+EMAIL_USE_TLS=True
+EMAIL_TIMEOUT=10
+DEFAULT_FROM_EMAIL=TeachMe <noreply@teachme.example.com>
 ```
 
-비밀 키는 로컬에서 다음 명령으로 생성하고, 비밀 관리 수단 또는 배포 환경변수에만 저장합니다. 실제 키를 문서·Git·채팅에 넣지 마십시오.
+비밀 키와 SMTP 비밀번호는 로컬에서 생성하거나 이메일 제공자의 비밀 관리 수단에만 저장합니다. 실제 키를 문서·Git·채팅에 넣지 마십시오. 개발 기본값인 `console.EmailBackend`는 터미널에만 메일을 출력하므로, 회원가입 이메일 인증을 공개 운영하려면 반드시 SMTP 또는 동등한 실제 메일 제공자를 설정해야 합니다.
 
 ```bash
 uv run python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"

@@ -8,7 +8,7 @@ from .services import add_user_message, generate_ai_student_reply
 class LearningSessionConsumer(AsyncJsonWebsocketConsumer):
     async def connect(self):
         self.session_id = self.scope["url_route"]["kwargs"]["session_id"]
-        if not await self._is_active_session():
+        if not self.scope["user"].is_authenticated or not await self._is_active_session():
             await self.close(code=4404)
             return
         await self.accept()
@@ -32,7 +32,7 @@ class LearningSessionConsumer(AsyncJsonWebsocketConsumer):
 
     @database_sync_to_async
     def _is_active_session(self):
-        return LearningSession.objects.filter(pk=self.session_id, status=LearningSession.Status.ACTIVE).exists()
+        return LearningSession.objects.filter(pk=self.session_id, owner=self.scope["user"], status=LearningSession.Status.ACTIVE).exists()
 
     @database_sync_to_async
     def _create_user_message(self, content):
@@ -40,5 +40,5 @@ class LearningSessionConsumer(AsyncJsonWebsocketConsumer):
 
     @database_sync_to_async
     def _create_ai_message(self):
-        session = LearningSession.objects.get(pk=self.session_id)
+        session = LearningSession.objects.get(pk=self.session_id, owner=self.scope["user"])
         return generate_ai_student_reply(session)

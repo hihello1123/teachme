@@ -66,6 +66,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django_q",
     "learning",
 ]
 
@@ -114,6 +115,8 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 LLM_PROVIDER = os.environ.get("LLM_PROVIDER", "mock")
@@ -122,3 +125,27 @@ OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "gemma3:4b")
 OLLAMA_EMBEDDING_MODEL = os.environ.get("OLLAMA_EMBEDDING_MODEL", "nomic-embed-text")
 LECTURE_NOTES_DIR = BASE_DIR / "data" / "lecture_notes"
 CHANNEL_LAYERS = {"default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}}
+EMAIL_BACKEND = os.environ.get("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "")
+EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS", "True").lower() == "true"
+EMAIL_TIMEOUT = int(os.environ.get("EMAIL_TIMEOUT", "10"))
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "TeachMe <noreply@teachme.local>")
+MAX_USER_MATERIAL_SIZE = 15 * 1024 * 1024
+MAX_USER_MATERIAL_FILES_PER_UPLOAD = 3
+MAX_USER_MATERIAL_TOTAL_UPLOAD_SIZE = 30 * 1024 * 1024
+MAX_USER_MATERIAL_TOTAL_STORAGE = 100 * 1024 * 1024
+MAX_USER_MATERIAL_PAGES = 100
+MAX_USER_MATERIAL_PAGE_TEXT_CHARACTERS = 20_000
+MAX_USER_MATERIAL_TOTAL_TEXT_CHARACTERS = 200_000
+Q_CLUSTER = {
+    "name": "teachme",
+    "orm": "default",
+    "workers": 1,
+    "timeout": 120,
+    "retry": 180,
+    "queue_limit": 10,
+    "save_limit": 250,
+}

@@ -1,5 +1,6 @@
 import json
 import math
+import re
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
@@ -10,6 +11,12 @@ def generate_embedding(text):
     text = text.strip()
     if not text:
         return []
+    if settings.LLM_PROVIDER == "mock":
+        vector = [0.0] * 32
+        for token in re.findall(r"[가-힣A-Za-z0-9_]+", text.lower()):
+            vector[hash(token) % len(vector)] += 1
+        norm = math.sqrt(sum(value * value for value in vector))
+        return [value / norm for value in vector] if norm else vector
     payload = {
         "model": settings.OLLAMA_EMBEDDING_MODEL,
         "prompt": text,

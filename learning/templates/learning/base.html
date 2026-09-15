@@ -5,18 +5,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}티치미{% endblock %}</title>
-  <script>
-    const savedTheme = localStorage.getItem('teachme-theme');
-    if (savedTheme) document.documentElement.dataset.theme = savedTheme;
-  </script>
-  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <link rel="icon" type="image/svg+xml" href="{% static 'branding/teachme-icon.svg' %}">
+  <link rel="icon" type="image/png" sizes="1024x1024" href="{% static 'branding/teachme-icon.png' %}">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}?v=project-workspace-4">
 </head>
 <body>
   <header class="site-header">
-    <a class="brand" href="{% url 'learning:home' %}">티치미</a>
-    <nav><a href="{% url 'learning:subject_list' %}">학습 시작</a><a href="{% url 'learning:session_list' %}">지난 학습</a><button id="theme-toggle" class="theme-toggle" type="button" aria-label="다크 모드로 전환">다크 모드</button></nav>
+    <a class="brand" href="{% url 'learning:home' %}"><img class="brand-icon" src="{% static 'branding/teachme-icon.svg' %}" alt="" width="40" height="40">티치미</a>
+    <nav>{% if request.user.is_authenticated %}<a href="{% url 'learning:project_list' %}">내 프로젝트</a><a href="{% url 'learning:session_list' %}">지난 학습</a><form method="post" action="{% url 'learning:logout' %}">{% csrf_token %}<button class="nav-button">로그아웃</button></form>{% else %}<a href="{% url 'learning:login' %}">로그인</a><a href="{% url 'learning:signup' %}">회원가입</a>{% endif %}</nav>
   </header>
-  <main class="container">
+  <main class="{% block main_class %}container{% endblock %}">
     {% if messages %}
       {% for message in messages %}
         {% if 'chat-error' not in message.tags %}<p class="notice {{ message.tags }}">{{ message }}</p>{% endif %}
@@ -24,18 +24,5 @@
     {% endif %}
     {% block content %}{% endblock %}
   </main>
-  <script>
-    const themeToggle = document.querySelector('#theme-toggle');
-    function updateTheme(theme) {
-      document.documentElement.dataset.theme = theme;
-      localStorage.setItem('teachme-theme', theme);
-      const isDark = theme === 'dark';
-      themeToggle.textContent = isDark ? '라이트 모드' : '다크 모드';
-      themeToggle.setAttribute('aria-label', isDark ? '라이트 모드로 전환' : '다크 모드로 전환');
-    }
-    const activeTheme = document.documentElement.dataset.theme || 'light';
-    updateTheme(activeTheme);
-    themeToggle.addEventListener('click', () => updateTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
-  </script>
 </body>
 </html>

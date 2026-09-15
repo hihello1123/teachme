@@ -2,13 +2,14 @@
 {% block title %}{{ subject.name }} 단원 선택 | 티치미{% endblock %}
 {% block content %}
 <p class="eyebrow">{{ subject.name }}</p>
+{% if project %}<p class="muted">프로젝트: {{ project.name }} · 이 프로젝트에 올린 자료만 참고합니다.</p>{% endif %}
 <h1>가르쳐볼 단원을 선택하세요</h1>
 <div class="card-grid">
   {% for topic in topics %}
     <article class="card">
       <h2>{{ topic.name }}</h2>
       <p>{{ topic.description|default:'AI 학생에게 이 개념을 설명해 보세요.' }}</p>
-      <form method="post" action="{% url 'learning:start_session' topic.id %}">{% csrf_token %}<button>학습 시작</button></form>
+      <form method="post" action="{% if project %}{% url 'learning:project_start_session' project.id topic.id %}{% else %}{% url 'learning:start_session' topic.id %}{% endif %}">{% csrf_token %}<button>학습 시작</button></form>
     </article>
   {% endfor %}
 </div>

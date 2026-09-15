@@ -1,10 +1,11 @@
 {% extends 'learning/base.html' %}
 {% block title %}과목 선택 | 티치미{% endblock %}
 {% block content %}
-<h1>어떤 과목을 가르쳐볼까요?</h1>
+{% if project %}<p class="eyebrow">{{ project.name }}</p>{% endif %}
+<h1>어떤 과목을 학습할까요?</h1>
 <div class="card-grid">
   {% for subject in subjects %}
-    <a class="card selectable" href="{% url 'learning:topic_list' subject.id %}">
+    <a class="card selectable" href="{% if project %}{% url 'learning:project_topic_list' project.id subject.id %}{% else %}{% url 'learning:topic_list' subject.id %}{% endif %}">
       <h2>{{ subject.name }}</h2>
       <p>{{ subject.description|default:'단원을 선택하고 AI 학생에게 설명해 보세요.' }}</p>
       <span>{{ subject.topics.count }}개 단원</span>

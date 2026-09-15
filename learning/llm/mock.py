@@ -4,7 +4,7 @@ from .base import BaseLLMProvider
 class MockLLMProvider(BaseLLMProvider):
     def generate_student_reply(self, session, messages, reference_context: str = "") -> str:
         recent_content = messages[-1].content if messages else ""
-        topic = session.topic.name
+        topic = session.project.name if session.project_id else session.title
         if "예" not in recent_content and "예시" not in recent_content:
             question = "간단한 예시를 들어서 설명해 주실 수 있나요?"
         elif topic in {"스택", "큐"}:
@@ -23,11 +23,17 @@ class MockLLMProvider(BaseLLMProvider):
         clarity_score = 78 if explanation_count else 50
         logic_score = 72 if explanation_count else 50
         example_score = 70 if "예" in latest_explanation else 55
-        response_score = None
+        response_checks = [
+            {
+                "status": "answered" if explanation_count else "unanswered",
+                "evidence": "사용자 설명이 있음" if explanation_count else "사용자 설명이 없음",
+            }
+        ]
+        response_score = 0
         average_score = int((accuracy_score + clarity_score + logic_score + example_score) / 4 + 0.5)
         return {
             "summary": (
-                f"{session.topic.name} 주제를 {explanation_count}회 설명하며 핵심을 정리했습니다. "
+                f"{session.title} 프로젝트 자료를 {explanation_count}회 설명하며 핵심을 정리했습니다. "
                 f"마지막 설명은 ‘{latest_explanation[:100]}’였습니다."
             ),
             "accuracy_score": accuracy_score,
@@ -42,12 +48,13 @@ class MockLLMProvider(BaseLLMProvider):
             "missing_core_concepts": "동작 원리와 경계 조건을 설명하지 않았습니다.",
             "misconceptions": "",
             "review_recommendations": (
-                f"{session.topic.name}의 정의를 한 문장으로 다시 정리하고, "
+                f"{session.title} 자료의 핵심 개념을 한 문장으로 다시 정리하고, "
                 "서로 다른 사례 두 가지에 적용해 보세요."
             ),
             "next_questions": [
-                f"{session.topic.name}의 핵심 동작 원리를 단계별로 설명할 수 있나요?",
-                f"{session.topic.name}이(가) 적용되는 구체적인 예시를 하나 들어볼 수 있나요?",
-                f"{session.topic.name}에서 자주 혼동하는 조건이나 예외는 무엇인가요?",
+                "자료의 핵심 원리를 단계별로 설명할 수 있나요?",
+                "자료의 개념이 적용되는 구체적인 예시를 하나 들어볼 수 있나요?",
+                "자료에서 자주 혼동하는 조건이나 예외는 무엇인가요?",
             ],
+            "response_checks": response_checks,
         }

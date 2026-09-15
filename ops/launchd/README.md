@@ -21,6 +21,12 @@ launchctl kickstart -k "gui/$(id -u)/com.george.teachme.django"
 launchctl bootout "gui/$(id -u)/com.george.teachme.django"
 ```
 
+PDF 업로드 인덱싱은 별도 작업자에서 처리합니다. 개발/시연 중에는 다음 명령을 별도 터미널에서 수동으로 실행합니다. 이 작업자는 현재 자동 실행하지 않습니다.
+
+```bash
+uv run python manage.py qcluster
+```
+
 `com.george.teachme.ngrok.plist`는 파일을 보존하지만 **intentionally disabled** 상태입니다. 애플리케이션 수준의 **authentication** 및 리소스 **ownership** 제어가 구현되기 전에는 로드하거나 실행하지 마십시오. 현재 TeachMe는 공개 URL을 제공하지 않습니다.
 
 `com.george.teachme.ollama.plist`도 **수동 전용**입니다. Ollama가 필요한 경우에만 plist를 명시적으로 로드한 뒤 `launchctl kickstart`로 실행하거나, 개발 환경에서는 평소처럼 `ollama serve`를 직접 실행하십시오.

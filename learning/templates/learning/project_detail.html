@@ -1,0 +1,91 @@
+{% extends 'learning/base.html' %}
+{% block title %}{{ project.name }} | 티치미{% endblock %}
+{% block content %}
+<header class="project-header">
+  <div>
+    <p class="eyebrow">내 프로젝트</p>
+    <h1>{{ project.name }}</h1>
+    <p class="muted">{{ project.description|default:'이 프로젝트의 PDF 자료만 AI 학생이 참고합니다.' }}</p>
+  </div>
+  <form method="post" action="{% url 'learning:project_start_session' project.id %}">
+    {% csrf_token %}
+    <button class="project-start-button">학습 시작</button>
+  </form>
+</header>
+
+<section class="project-workspace">
+  <div class="project-tabs" role="tablist" aria-label="프로젝트 콘텐츠">
+    <button class="project-tab is-active" id="materials-tab" type="button" role="tab" aria-selected="true" aria-controls="materials-panel">자료 목록</button>
+    <button class="project-tab" id="history-tab" type="button" role="tab" aria-selected="false" aria-controls="history-panel" tabindex="-1">학습 기록</button>
+  </div>
+
+  <div class="project-tab-panel" id="materials-panel" role="tabpanel" aria-labelledby="materials-tab">
+    <section class="card project-upload">
+      <div>
+        <p class="eyebrow">자료 추가</p>
+        <h2>PDF 자료를 올려주세요</h2>
+        <p class="muted">여러 PDF를 한 번에 선택하면 파일별로 페이지 임베딩을 만들고, 이 프로젝트 안에서만 검색합니다.</p>
+      </div>
+      <form class="project-upload-form" method="post" action="{% url 'learning:project_material_upload' project.id %}" enctype="multipart/form-data">
+        {% csrf_token %}
+        <label for="{{ form.files.id_for_label }}">{{ form.files.label }}</label>
+        {{ form.files }}
+        {% for error in form.files.errors %}<p class="form-error">{{ error }}</p>{% endfor %}
+        <button type="submit">PDF 업로드 및 임베딩 생성</button>
+      </form>
+    </section>
+
+    <section class="project-materials">
+      <div class="project-section-heading">
+        <div><p class="eyebrow">{{ materials|length }}개 자료</p><h2>프로젝트 자료</h2></div>
+        <p class="muted">준비 완료된 자료만 학습에 사용됩니다.</p>
+      </div>
+      {% if materials %}
+        <div class="material-list">
+          {% for material in materials %}
+            <article class="material-row">
+              <div><h3>{{ material.title }}</h3><p>{{ material.page_count }}쪽 · {{ material.get_status_display }}{% if material.error_message %} · {{ material.error_message }}{% endif %}</p></div>
+              <form method="post" action="{% url 'learning:project_material_delete' project.id material.id %}">{% csrf_token %}<button class="button danger">삭제</button></form>
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}<p class="empty-copy">아직 올린 자료가 없습니다. PDF를 추가하면 이 프로젝트의 학습 범위가 만들어집니다.</p>{% endif %}
+    </section>
+  </div>
+
+  <div class="project-tab-panel" id="history-panel" role="tabpanel" aria-labelledby="history-tab" hidden>
+    <section class="project-history">
+      <div class="project-section-heading"><div><p class="eyebrow">학습 기록</p><h2>이 프로젝트의 학습 기록</h2></div></div>
+      <div class="session-list">{% for session in sessions %}<a class="card selectable" href="{% if session.status == 'completed' %}{% url 'learning:report_detail' session.report.id %}{% else %}{% url 'learning:session_detail' session.id %}{% endif %}"><h3>{{ session.title }}</h3><p>{{ session.created_at|date:'Y년 n월 j일 H:i' }} · {{ session.get_status_display }}</p></a>{% empty %}<p class="empty-copy">아직 이 프로젝트의 학습 기록이 없습니다.</p>{% endfor %}</div>
+    </section>
+  </div>
+</section>
+
+<script>
+  const projectTabs = document.querySelectorAll('.project-tab');
+  const projectPanels = document.querySelectorAll('.project-tab-panel');
+
+  function selectProjectTab(tab) {
+    projectTabs.forEach((item) => {
+      const selected = item === tab;
+      item.classList.toggle('is-active', selected);
+      item.setAttribute('aria-selected', selected);
+      item.tabIndex = selected ? 0 : -1;
+    });
+    projectPanels.forEach((panel) => {
+      panel.hidden = panel.id !== tab.getAttribute('aria-controls');
+    });
+  }
+
+  projectTabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => selectProjectTab(tab));
+    tab.addEventListener('keydown', (event) => {
+      if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+      event.preventDefault();
+      const nextTab = projectTabs[(index + (event.key === 'ArrowRight' ? 1 : -1) + projectTabs.length) % projectTabs.length];
+      nextTab.focus();
+      selectProjectTab(nextTab);
+    });
+  });
+</script>
+{% endblock %}

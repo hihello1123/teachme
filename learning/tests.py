@@ -1,10 +1,20 @@
+import importlib
+import json
+
+from asgiref.sync import async_to_sync
+from channels.testing import WebsocketCommunicator
 from django.core.management import call_command
+from django.contrib.auth.models import User
+from django.contrib.staticfiles import finders
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 from unittest.mock import patch
 
 from .lecture_notes import get_lecture_context
-from .models import LectureChunk, LectureMaterial, LearningSession, Message, Subject, Topic
+from .llm.ollama import OllamaLLMProvider
+from .models import EmailVerification, LectureChunk, LectureMaterial, LearningSession, Message, Project, Subject, Topic, UserMaterial, UserMaterialChunk
 from .services import (
     _normalize_report_data,
     _validate_report_data,
@@ -12,23 +22,57 @@ from .services import (
     complete_learning_session,
     start_learning_session,
 )
+from config.asgi import application
 
 
 @override_settings(LLM_PROVIDER="mock")
 class LearningFlowTests(TestCase):
     def setUp(self):
-        self.subject = Subject.objects.create(name="자료구조")
-        self.topic = Topic.objects.create(subject=self.subject, name="스택")
+        self.user = User.objects.create_user(username="student@example.com", email="student@example.com", password="safe-password", is_active=True)
+        EmailVerification.objects.create(user=self.user, expires_at=timezone.now() + timezone.timedelta(days=1), verified_at=timezone.now())
+        self.project = Project.objects.create(owner=self.user, name="자료구조 시험 대비")
+        self.client.force_login(self.user)
+
+    def ready_material(self, project=None, title="프로젝트 자료"):
+        return UserMaterial.objects.create(
+            owner=self.user,
+            project=project or self.project,
+            title=title,
+            file="materials/project.pdf",
+            status="ready",
+        )
 
     def test_start_session_creates_ai_greeting(self):
-        session = start_learning_session(self.topic.id)
+        session = start_learning_session(self.project, self.user)
 
         self.assertEqual(session.status, LearningSession.Status.ACTIVE)
         self.assertEqual(session.messages.count(), 1)
         self.assertEqual(session.messages.first().role, Message.Role.AI_STUDENT)
 
+    def test_websocket_accepts_the_active_session_owner(self):
+        session = start_learning_session(self.project, self.user)
+        self.client.force_login(self.user)
+        session_cookie = self.client.cookies["sessionid"].value
+
+        async def connect_and_disconnect():
+            communicator = WebsocketCommunicator(
+                application,
+                f"/ws/sessions/{session.id}/",
+                headers=[
+                    (b"cookie", f"sessionid={session_cookie}".encode()),
+                    (b"origin", b"http://127.0.0.1:8000"),
+                ],
+            )
+            connected, _ = await communicator.connect()
+            if connected:
+                await communicator.disconnect()
+            return connected
+
+        self.assertTrue(async_to_sync(connect_and_disconnect)())
+
     def test_mock_learning_flow_creates_report(self):
-        start_response = self.client.post(reverse("learning:start_session", args=[self.topic.id]))
+        self.ready_material()
+        start_response = self.client.post(reverse("learning:project_start_session", args=[self.project.id]))
         session = LearningSession.objects.get()
         self.assertRedirects(start_response, reverse("learning:session_detail", args=[session.id]))
 
@@ -45,6 +89,8 @@ class LearningFlowTests(TestCase):
         self.assertRedirects(response, reverse("learning:report_detail", args=[session.report.id]))
         report_page = self.client.get(response.url)
         self.assertContains(report_page, "학습 리포트")
+        self.assertContains(report_page, "내 설명 점수")
+        self.assertContains(report_page, "질문 대응 점수")
         self.assertContains(report_page, "누락된 핵심 개념")
         self.assertContains(report_page, "다음 학습 질문")
         self.assertEqual(len(session.report.next_questions), 3)
@@ -141,8 +187,50 @@ class LearningFlowTests(TestCase):
         self.assertNotIn("quality_checks", normalized)
         _validate_report_data(normalized)
 
+    def test_report_normalization_scores_question_responses_separately(self):
+        data = {
+            "summary": "평가 요약",
+            "accuracy_score": 70,
+            "clarity_score": 70,
+            "logic_score": 70,
+            "example_score": 70,
+            "response_score": 0,
+            "average_score": 0,
+            "misconception_risk": "medium",
+            "strong_points": "핵심 개념을 설명했습니다.",
+            "weak_points": "예시가 부족합니다.",
+            "missing_core_concepts": "",
+            "misconceptions": "",
+            "review_recommendations": "예시를 추가하세요.",
+            "next_questions": ["질문 1", "질문 2", "질문 3"],
+            "response_checks": [
+                {"status": "answered", "evidence": "질문에 근거와 함께 답함"},
+                {"status": "partial", "evidence": "일부만 답함"},
+                {"status": "unanswered", "evidence": "답변 없음"},
+            ],
+        }
+
+        normalized = _normalize_report_data(data)
+
+        self.assertEqual(normalized["response_score"], 50)
+        self.assertEqual(normalized["average_score"], 70)
+        _validate_report_data(normalized)
+
+    def test_ollama_report_prompt_separates_user_explanations_from_ai_questions(self):
+        session = start_learning_session(self.project, self.user)
+        user_message = Message.objects.create(session=session, role=Message.Role.USER, content="사용자만 설명한 문장")
+        ai_message = Message.objects.create(session=session, role=Message.Role.AI_STUDENT, content="AI만 먼저 말한 문장")
+        provider = OllamaLLMProvider()
+
+        with patch.object(provider, "_generate", return_value=json.dumps({"ok": True})) as generate:
+            provider.generate_report(session, [session.messages.first(), user_message, ai_message], "PDF 근거")
+
+        prompt = generate.call_args.args[0]
+        self.assertIn("사용자 설명:\n사용자: 사용자만 설명한 문장", prompt)
+        self.assertIn("AI 질문과 사용자 응답:", prompt)
+
     def test_completed_session_is_not_reported_twice(self):
-        session = start_learning_session(self.topic.id)
+        session = start_learning_session(self.project, self.user)
         first_report = complete_learning_session(session.id)
         second_report = complete_learning_session(session.id)
 
@@ -150,7 +238,7 @@ class LearningFlowTests(TestCase):
         self.assertEqual(session.messages.count(), 1)
 
     def test_completed_session_rejects_new_messages(self):
-        session = start_learning_session(self.topic.id)
+        session = start_learning_session(self.project, self.user)
         complete_learning_session(session.id)
 
         with self.assertRaises(ValueError):
@@ -158,52 +246,118 @@ class LearningFlowTests(TestCase):
 
     def test_main_navigation_pages_render(self):
         self.assertContains(self.client.get(reverse("learning:home")), "티치미")
-        self.assertContains(self.client.get(reverse("learning:subject_list")), "자료구조")
-        self.assertContains(self.client.get(reverse("learning:topic_list", args=[self.subject.id])), "스택")
+        self.assertContains(self.client.get(reverse("learning:project_list")), "내 학습 프로젝트")
         self.assertContains(self.client.get(reverse("learning:session_list")), "지난 학습 기록")
 
+    def test_project_detail_groups_materials_and_history_in_tabs(self):
+        response = self.client.get(reverse("learning:project_detail", args=[self.project.id]))
+
+        self.assertContains(response, "학습 시작")
+        self.assertContains(response, 'id="materials-tab"', html=False)
+        self.assertContains(response, 'id="history-tab"', html=False)
+        self.assertContains(response, "PDF 자료를 올려주세요")
+
+    def test_project_scopes_material_embeddings_and_learning_session(self):
+        project = Project.objects.create(owner=self.user, name="운영체제 중간고사")
+        other_project = Project.objects.create(owner=self.user, name="네트워크 스터디")
+        material = UserMaterial.objects.create(owner=self.user, project=project, title="프로젝트 자료", file="materials/project.pdf", status="ready")
+        other_material = UserMaterial.objects.create(owner=self.user, project=other_project, title="다른 프로젝트 자료", file="materials/other.pdf", status="ready")
+        UserMaterialChunk.objects.create(material=material, page_number=1, content="이 프로젝트에서만 찾아야 하는 후입선출 설명입니다.", embedding=[])
+        UserMaterialChunk.objects.create(material=other_material, page_number=1, content="다른 프로젝트의 비공개 설명입니다.", embedding=[])
+
+        response = self.client.post(reverse("learning:project_start_session", args=[project.id]))
+        session = LearningSession.objects.get(project=project)
+
+        self.assertRedirects(response, reverse("learning:session_detail", args=[session.id]))
+        self.assertEqual(session.project, project)
+        context = get_lecture_context(session, list(session.messages.all()))
+        self.assertIn("후입선출", context)
+        self.assertNotIn("비공개", context)
+
+    def test_project_is_not_accessible_to_another_user(self):
+        owner = User.objects.create_user(username="owner@example.com", email="owner@example.com", password="safe-password", is_active=True)
+        project = Project.objects.create(owner=owner, name="개인 프로젝트")
+
+        response = self.client.get(reverse("learning:project_detail", args=[project.id]))
+
+        self.assertEqual(response.status_code, 404)
+
+    @patch("learning.views.enqueue_user_material_index")
+    def test_project_upload_queues_multiple_pdfs_for_background_indexing(self, enqueue_index):
+        first_pdf = SimpleUploadedFile("first.pdf", b"%PDF-1.4 first")
+        second_pdf = SimpleUploadedFile("second.pdf", b"%PDF-1.4 second")
+
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(
+                reverse("learning:project_material_upload", args=[self.project.id]),
+                {"files": [first_pdf, second_pdf]},
+            )
+
+        self.assertRedirects(response, reverse("learning:project_detail", args=[self.project.id]))
+        materials = list(UserMaterial.objects.filter(project=self.project).order_by("id"))
+        self.assertEqual(len(materials), 2)
+        self.assertEqual(enqueue_index.call_args_list, [
+            ((materials[0].id,), {}),
+            ((materials[1].id,), {}),
+        ])
+
+    @override_settings(MAX_USER_MATERIAL_FILES_PER_UPLOAD=1)
+    def test_project_upload_rejects_more_than_the_configured_file_limit(self):
+        first_pdf = SimpleUploadedFile("first.pdf", b"%PDF-1.4 first")
+        second_pdf = SimpleUploadedFile("second.pdf", b"%PDF-1.4 second")
+
+        response = self.client.post(
+            reverse("learning:project_material_upload", args=[self.project.id]),
+            {"files": [first_pdf, second_pdf]},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "한 번에 최대 1개")
+        self.assertFalse(UserMaterial.objects.filter(project=self.project).exists())
+
+    @override_settings(MAX_USER_MATERIAL_TOTAL_STORAGE=10)
+    def test_project_upload_rejects_files_that_exceed_the_user_storage_quota(self):
+        pdf = SimpleUploadedFile("first.pdf", b"%PDF-1.4 first")
+
+        response = self.client.post(
+            reverse("learning:project_material_upload", args=[self.project.id]),
+            {"files": [pdf]},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "자료 저장 공간")
+        self.assertFalse(UserMaterial.objects.filter(project=self.project).exists())
+
     def test_session_can_be_deleted_from_history(self):
-        session = start_learning_session(self.topic.id)
+        session = start_learning_session(self.project, self.user)
 
         response = self.client.post(reverse("learning:delete_session", args=[session.id]))
 
         self.assertRedirects(response, reverse("learning:session_list"))
         self.assertFalse(LearningSession.objects.filter(pk=session.id).exists())
 
-    def test_lecture_context_prefers_current_topic(self):
-        material = LectureMaterial.objects.create(
-            subject=self.subject,
-            source_path="data/lecture_notes/data-structures/stack.pdf",
-            title="스택 강의록",
-            page_count=1,
-        )
-        LectureChunk.objects.create(material=material, topic=self.topic, page_number=1, content="스택은 후입선출 구조입니다.")
-        session = start_learning_session(self.topic.id)
+    def test_lecture_context_uses_project_materials(self):
+        material = self.ready_material()
+        UserMaterialChunk.objects.create(material=material, page_number=1, content="스택은 후입선출 구조입니다.")
+        session = start_learning_session(self.project, self.user)
 
         self.assertIn("후입선출", get_lecture_context(session, list(session.messages.all())))
 
     def test_lecture_context_prefers_embedding_similarity(self):
-        material = LectureMaterial.objects.create(
-            subject=self.subject,
-            source_path="data/lecture_notes/data-structures/stack.pdf",
-            title="스택 강의록",
-            page_count=2,
-        )
-        LectureChunk.objects.create(
+        material = self.ready_material()
+        UserMaterialChunk.objects.create(
             material=material,
-            topic=self.topic,
             page_number=1,
             content="키워드가 많이 들어간 스택 페이지입니다.",
             embedding=[1, 0],
         )
-        LectureChunk.objects.create(
+        UserMaterialChunk.objects.create(
             material=material,
-            topic=self.topic,
             page_number=2,
             content="의미적으로 더 가까운 후입선출 설명입니다.",
             embedding=[0, 1],
         )
-        session = start_learning_session(self.topic.id)
+        session = start_learning_session(self.project, self.user)
 
         with patch("learning.lecture_notes.generate_embedding", return_value=[0, 1]):
             context = get_lecture_context(session, list(session.messages.all()), limit=1)
@@ -219,3 +373,15 @@ class SeedDataCommandTests(TestCase):
 
         self.assertEqual(Subject.objects.count(), 2)
         self.assertEqual(Topic.objects.count(), 8)
+
+
+class StaticFileConfigurationTests(TestCase):
+    @override_settings(DEBUG=True)
+    def test_debug_urls_register_and_locate_the_project_stylesheet(self):
+        import config.urls
+
+        urls = importlib.reload(config.urls)
+        patterns = [str(pattern.pattern) for pattern in urls.urlpatterns]
+
+        self.assertIn("^static/(?P<path>.*)$", patterns)
+        self.assertIsNotNone(finders.find("css/style.css"))

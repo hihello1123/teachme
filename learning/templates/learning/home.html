@@ -1,14 +1,107 @@
 {% extends 'learning/base.html' %}
-{% block title %}티치미 | 내가 가르치며 배우는 AI 학생{% endblock %}
+{% block title %}티치미 | 설명할 수 있어야 진짜 아는 것{% endblock %}
+{% block main_class %}landing-container{% endblock %}
 {% block content %}
-<section class="hero card">
-  <p class="eyebrow">TeachMe</p>
-  <h1>티치미</h1>
-  <p class="lead">내가 가르치며 배우는 AI 학생</p>
-  <p>AI 학생에게 개념을 설명하고, 질문에 답하며 나의 이해도를 점검해 보세요.</p>
-  <div class="actions">
-    <a class="button" href="{% url 'learning:subject_list' %}">학습 시작하기</a>
-    <a class="button secondary" href="{% url 'learning:session_list' %}">지난 학습 기록 보기</a>
-  </div>
-</section>
+<div class="landing-page">
+  <section class="landing-hero" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <p class="landing-kicker">LEARN BY TEACHING</p>
+      <h1 id="hero-title">설명할 수 있어야,<br><em>진짜 아는 것.</em></h1>
+      <p class="hero-description">티치미는 답을 대신 알려주지 않습니다. AI 학생에게 개념을 가르치며 내가 어디까지 이해했는지 확인하는 학습 공간입니다.</p>
+      <div class="hero-actions">
+        <a class="button hero-button" href="{% url 'learning:project_list' %}">내 프로젝트 만들기 <span aria-hidden="true">→</span></a>
+        <a class="text-link" href="#how-it-works">이용 방법 보기 <span aria-hidden="true">↓</span></a>
+      </div>
+      <p class="hero-note">이메일 인증 후 바로 시작 · 이산수학과 Java 단원 제공</p>
+    </div>
+
+    <div class="hero-demo" aria-label="티치미 학습 대화 예시">
+      <div class="demo-window">
+        <div class="demo-window-bar">
+          <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span>TeachMe · 클래스와 객체</span>
+          <span class="demo-status">학습 중</span>
+        </div>
+        <div class="demo-chat">
+          <div class="demo-message student-message">
+            <span class="speaker-mark">AI 학생</span>
+            <p>클래스와 객체가 정확히 어떤 관계인지 제 말로 이해할 수 있게 설명해 주세요.</p>
+          </div>
+          <div class="demo-message teacher-message">
+            <span class="speaker-mark">나</span>
+            <p>클래스는 객체를 만들기 위한 설계도이고, 객체는 그 설계도로 만든 실제 결과물이야.</p>
+          </div>
+          <div class="demo-message student-message followup">
+            <span class="speaker-mark">AI 학생</span>
+            <p>그럼 같은 클래스로 만든 객체들은 무엇이 같고 무엇이 달라질 수 있나요?</p>
+          </div>
+        </div>
+        <div class="demo-input"><span>설명을 이어서 입력해 보세요</span><b aria-hidden="true">↑</b></div>
+      </div>
+      <div class="demo-orbit orbit-one" aria-hidden="true">설명</div>
+      <div class="demo-orbit orbit-two" aria-hidden="true">질문</div>
+    </div>
+  </section>
+
+  <section class="proof-strip" aria-label="티치미의 학습 방식">
+    <p>읽고 외우는 학습에서</p>
+    <strong>말로 꺼내고, 빈틈을 발견하는 학습으로</strong>
+    <span>✦</span>
+    <p>AI는 정답지가 아니라, 당신의 첫 번째 학생입니다.</p>
+  </section>
+
+  <section class="how-it-works" id="how-it-works" aria-labelledby="how-title">
+    <div class="section-heading">
+      <p class="landing-kicker">HOW IT WORKS</p>
+      <h2 id="how-title">내 자료로 시작해,<br>설명하며 완성하세요.</h2>
+      <p>프로젝트마다 나만의 PDF 자료를 올리고, 그 자료를 바탕으로 AI 학생과 학습합니다.</p>
+    </div>
+    <ol class="steps-list">
+      <li>
+        <span class="step-number">01</span>
+        <div class="step-illustration subject-illustration" aria-hidden="true"><span>내 프로젝트</span><i></i><b>PDF 자료</b></div>
+        <h3>프로젝트와 자료를 준비하세요</h3>
+        <p>과목이나 시험처럼 학습 목적별 프로젝트를 만들고, 참고할 PDF 자료를 올립니다.</p>
+      </li>
+      <li>
+        <span class="step-number">02</span>
+        <div class="step-illustration teach-illustration" aria-hidden="true"><span>내 자료를 바탕으로</span><i></i><b>왜 그럴까?</b></div>
+        <h3>AI 학생에게 설명하세요</h3>
+        <p>올린 자료 안의 개념을 내 언어로 가르치며, AI 학생의 질문에 답해 봅니다.</p>
+      </li>
+      <li>
+        <span class="step-number">03</span>
+        <div class="step-illustration report-illustration" aria-hidden="true"><i></i><i></i><i></i><b>82</b></div>
+        <h3>이해의 빈틈을 확인하세요</h3>
+        <p>프로젝트별 리포트로 강점과 보완할 개념, 다음에 설명할 질문을 확인합니다.</p>
+      </li>
+    </ol>
+  </section>
+
+  <section class="report-preview" aria-labelledby="report-title">
+    <div class="report-copy">
+      <p class="landing-kicker">LEARNING REPORT</p>
+      <h2 id="report-title">“알 것 같은데”를<br>정확한 다음 공부로.</h2>
+      <p>대화가 끝나면 티치미가 개념 정확도, 설명의 명확성, 논리성, 예시 활용도를 정리합니다. 막연한 복습 대신 다음에 설명해 볼 질문까지 남겨드려요.</p>
+      <a class="text-link" href="{% url 'learning:project_list' %}">나의 첫 리포트 받아보기 <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="report-card" aria-label="학습 리포트 예시">
+      <div class="report-card-header"><span>학습 리포트</span><small>클래스와 객체</small></div>
+      <div class="report-score"><strong>82</strong><span>/ 100</span><em>잘 설명하고 있어요</em></div>
+      <div class="report-bars">
+        <div><span>개념 정확도</span><i><b style="width: 88%"></b></i><strong>88</strong></div>
+        <div><span>설명 명확성</span><i><b style="width: 80%"></b></i><strong>80</strong></div>
+        <div><span>예시 활용</span><i><b style="width: 68%"></b></i><strong>68</strong></div>
+      </div>
+      <div class="report-insight"><span>다음에 설명해 볼 것</span><p>클래스의 필드와 메서드가 객체에서 어떻게 달라지는지 예시를 들어 볼까요?</p></div>
+    </div>
+  </section>
+
+  <section class="closing-cta" aria-labelledby="closing-title">
+    <p class="landing-kicker">READY TO TEACH?</p>
+    <h2 id="closing-title">오늘 배운 것을<br>누군가에게 가르쳐 보세요.</h2>
+    <p>AI 학생은 이미 준비됐습니다.</p>
+    <a class="button hero-button" href="{% url 'learning:project_list' %}">프로젝트 시작하기 <span aria-hidden="true">→</span></a>
+  </section>
+</div>
 {% endblock %}
