@@ -16,7 +16,7 @@ from django.views.decorators.http import require_GET, require_POST
 from .access import verified_user_required
 from .forms import LoginForm, MessageForm, ProjectForm, SignUpForm, UserMaterialForm
 from .models import EmailVerification, EvaluationReport, LearningSession, Project, UserMaterial
-from .services import add_user_message, complete_learning_session, generate_ai_student_reply, start_learning_session
+from .services import add_user_message, complete_learning_session, generate_ai_reply, start_learning_session
 from .tasks import enqueue_user_material_index
 
 
@@ -183,7 +183,12 @@ def project_start_session(request, project_id):
     if not project.materials.filter(status=UserMaterial.Status.READY).exists():
         messages.error(request, "준비 완료된 PDF 자료를 하나 이상 올린 뒤 학습을 시작해 주세요.")
         return redirect("learning:project_detail", project_id=project.id)
-    session = start_learning_session(project, owner=request.user)
+    mode = request.POST.get("mode", LearningSession.Mode.STUDENT)
+    try:
+        session = start_learning_session(project, owner=request.user, mode=mode)
+    except ValueError as error:
+        messages.error(request, str(error))
+        return redirect("learning:project_detail", project_id=project.id)
     return redirect("learning:session_detail", session_id=session.id)
 
 def owned_session(request, session_id): return get_object_or_404(LearningSession, pk=session_id, owner=request.user)
@@ -192,15 +197,21 @@ def owned_session(request, session_id): return get_object_or_404(LearningSession
 @require_GET
 def session_detail(request, session_id):
     session = owned_session(request, session_id)
-    if session.status == LearningSession.Status.COMPLETED: return redirect("learning:report_detail", report_id=session.report.id)
-    return render(request, "learning/chat.html", {"session": session, "chat_messages": session.messages.all(), "form": MessageForm()})
+    if session.status == LearningSession.Status.COMPLETED:
+        if session.mode == LearningSession.Mode.TEACHER:
+            return redirect("learning:session_list")
+        return redirect("learning:report_detail", report_id=session.report.id)
+    form = MessageForm()
+    if session.mode == LearningSession.Mode.TEACHER:
+        form.fields["content"].widget.attrs["placeholder"] = "AI 선생님에게 궁금한 내용을 질문해 주세요."
+    return render(request, "learning/chat.html", {"session": session, "chat_messages": session.messages.all(), "form": form})
 
 @verified_user_required
 @require_POST
 def add_message(request, session_id):
     session = owned_session(request, session_id); form = MessageForm(request.POST)
     if form.is_valid():
-        try: add_user_message(session.id, form.cleaned_data["content"]); generate_ai_student_reply(session)
+        try: add_user_message(session.id, form.cleaned_data["content"]); generate_ai_reply(session)
         except (RuntimeError, ValueError) as error: messages.error(request, str(error), extra_tags="chat-error")
     else: messages.error(request, "설명을 입력해 주세요.", extra_tags="chat-error")
     return redirect("learning:session_detail", session_id=session.id)
@@ -212,6 +223,8 @@ def complete_session(request, session_id):
     try: report = complete_learning_session(session.id)
     except RuntimeError as error:
         messages.error(request, str(error), extra_tags="chat-error"); return redirect("learning:session_detail", session_id=session.id)
+    if report is None:
+        return redirect("learning:session_list")
     return redirect("learning:report_detail", report_id=report.id)
 
 @verified_user_required

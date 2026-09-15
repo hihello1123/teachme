@@ -42,6 +42,24 @@ class LearningFlowTests(TestCase):
             status="ready",
         )
 
+    def test_project_detail_offers_separate_student_and_teacher_start_buttons(self):
+        response = self.client.get(reverse("learning:project_detail", args=[self.project.id]))
+
+        self.assertContains(response, "AI 학생 모드")
+        self.assertNotContains(response, "내 설명을 질문으로 점검해요")
+        self.assertContains(response, 'name="mode" value="student"')
+        self.assertContains(response, "AI 선생님 모드")
+        self.assertContains(response, 'name="mode" value="teacher"')
+
+    def test_teacher_chat_labels_the_ai_teacher_and_renders_markdown_lists(self):
+        session = start_learning_session(self.project, self.user, mode=LearningSession.Mode.TEACHER)
+        Message.objects.create(session=session, role=Message.Role.AI_TEACHER, content="핵심 내용:\n* 첫 번째 항목\n* 두 번째 항목")
+
+        response = self.client.get(reverse("learning:session_detail", args=[session.id]))
+
+        self.assertContains(response, "AI 선생님")
+        self.assertContains(response, '<ul><li>첫 번째 항목</li><li>두 번째 항목</li></ul>', html=True)
+
     def test_start_session_creates_ai_greeting(self):
         session = start_learning_session(self.project, self.user)
 
@@ -95,6 +113,25 @@ class LearningFlowTests(TestCase):
         self.assertContains(report_page, "다음 학습 질문")
         self.assertEqual(len(session.report.next_questions), 3)
         self.assertEqual(session.report.average_score, 70)
+
+    def test_completed_teacher_session_returns_to_session_list_without_a_report(self):
+        self.ready_material()
+        start_response = self.client.post(
+            reverse("learning:project_start_session", args=[self.project.id]),
+            {"mode": LearningSession.Mode.TEACHER},
+        )
+        session = LearningSession.objects.get()
+        self.assertRedirects(start_response, reverse("learning:session_detail", args=[session.id]))
+
+        complete_response = self.client.post(reverse("learning:complete_session", args=[session.id]))
+        self.assertRedirects(complete_response, reverse("learning:session_list"))
+
+        project_page = self.client.get(reverse("learning:project_detail", args=[self.project.id]))
+        self.assertEqual(project_page.status_code, 200)
+        self.assertContains(project_page, "AI 선생님")
+
+        session_page = self.client.get(reverse("learning:session_detail", args=[session.id]))
+        self.assertRedirects(session_page, reverse("learning:session_list"))
 
     def test_report_validation_rejects_incorrect_average(self):
         data = {
@@ -252,7 +289,8 @@ class LearningFlowTests(TestCase):
     def test_project_detail_groups_materials_and_history_in_tabs(self):
         response = self.client.get(reverse("learning:project_detail", args=[self.project.id]))
 
-        self.assertContains(response, "학습 시작")
+        self.assertContains(response, "AI 학생 모드")
+        self.assertContains(response, "AI 선생님 모드")
         self.assertContains(response, 'id="materials-tab"', html=False)
         self.assertContains(response, 'id="history-tab"', html=False)
         self.assertContains(response, "PDF 자료를 올려주세요")

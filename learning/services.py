@@ -9,17 +9,22 @@ from .llm import get_llm_provider
 from .models import EvaluationReport, LearningSession, Message, Project
 
 
-def start_learning_session(project, owner=None):
+def start_learning_session(project, owner=None, mode=LearningSession.Mode.STUDENT):
+    if mode not in LearningSession.Mode.values:
+        raise ValueError("지원하지 않는 학습 모드입니다.")
     session = LearningSession.objects.create(
         owner=owner,
         project=project,
         title=project.name,
+        mode=mode,
     )
-    Message.objects.create(
-        session=session,
-        role=Message.Role.AI_STUDENT,
-        content="선생님, 올려 주신 자료에서 먼저 설명해 보고 싶은 내용을 알려주세요.",
-    )
+    if mode == LearningSession.Mode.TEACHER:
+        role = Message.Role.AI_TEACHER
+        content = "업로드한 자료를 바탕으로 설명해 드릴게요. 궁금한 개념이나 페이지를 질문해 주세요."
+    else:
+        role = Message.Role.AI_STUDENT
+        content = "선생님, 올려 주신 자료에서 먼저 설명해 보고 싶은 내용을 알려주세요."
+    Message.objects.create(session=session, role=role, content=content)
     return session
 
 
@@ -37,6 +42,24 @@ def generate_ai_student_reply(session):
     reference_context = get_lecture_context(session, conversation)
     reply = get_llm_provider().generate_student_reply(session, conversation, reference_context)
     return Message.objects.create(session=session, role=Message.Role.AI_STUDENT, content=reply)
+
+
+def generate_ai_teacher_reply(session):
+    if session.status != LearningSession.Status.ACTIVE:
+        raise ValueError("완료된 학습 세션에는 응답을 생성할 수 없습니다.")
+    conversation = list(session.messages.all())
+    reference_context = get_lecture_context(session, conversation)
+    if not reference_context.strip():
+        reply = "업로드된 자료에서 이 질문에 대한 근거를 찾지 못했어요. 관련 PDF나 페이지를 추가해 주세요."
+    else:
+        reply = get_llm_provider().generate_teacher_reply(session, conversation, reference_context)
+    return Message.objects.create(session=session, role=Message.Role.AI_TEACHER, content=reply)
+
+
+def generate_ai_reply(session):
+    if session.mode == LearningSession.Mode.TEACHER:
+        return generate_ai_teacher_reply(session)
+    return generate_ai_student_reply(session)
 
 
 def _validate_report_data(data):
@@ -260,8 +283,8 @@ def generate_evaluation_report(session):
 def complete_learning_session(session_id):
     session = LearningSession.objects.select_for_update().get(pk=session_id)
     if session.status == LearningSession.Status.COMPLETED:
-        return session.report
-    report = generate_evaluation_report(session)
+        return session.report if session.mode == LearningSession.Mode.STUDENT else None
+    report = generate_evaluation_report(session) if session.mode == LearningSession.Mode.STUDENT else None
     session.status = LearningSession.Status.COMPLETED
     session.ended_at = timezone.now()
     session.save(update_fields=["status", "ended_at"])

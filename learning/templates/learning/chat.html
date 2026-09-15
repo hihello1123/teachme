@@ -1,21 +1,26 @@
 {% extends 'learning/base.html' %}
+{% load learning_markdown %}
 {% block title %}{{ session.title }} 학습 | 티치미{% endblock %}
 {% block content %}
 <section class="chat-header">
-  <p class="eyebrow">내 프로젝트</p>
+  <p class="eyebrow">내 프로젝트 · {{ session.get_mode_display }}</p>
   <h1>{{ session.title }}</h1>
-  <p>올린 자료를 바탕으로 AI 학생에게 설명해 보세요.</p>
+  {% if session.mode == 'teacher' %}
+    <p>업로드한 자료를 바탕으로 AI 선생님에게 질문해 보세요.</p>
+  {% else %}
+    <p>올린 자료를 바탕으로 AI 학생에게 설명해 보세요.</p>
+  {% endif %}
 </section>
 <section id="chat-box" class="chat-box" aria-label="학습 대화">
   {% for message in chat_messages %}
     <article class="bubble {{ message.role }}">
-      <strong>{% if message.role == 'user' %}나{% elif message.role == 'ai_student' %}AI 학생{% else %}시스템{% endif %}</strong>
-      <p>{{ message.content|linebreaksbr }}</p>
+      <strong>{% if message.role == 'user' %}나{% elif message.role == 'ai_student' %}AI 학생{% elif message.role == 'ai_teacher' %}AI 선생님{% else %}시스템{% endif %}</strong>
+      <div class="message-content">{{ message.content|learning_markdown }}</div>
     </article>
   {% endfor %}
-  <article id="typing-indicator" class="bubble ai_student typing" hidden aria-live="polite">
-    <strong>AI 학생</strong>
-    <p><span></span><span></span><span></span> 공부하고 있어요...</p>
+  <article id="typing-indicator" class="bubble {% if session.mode == 'teacher' %}ai_teacher{% else %}ai_student{% endif %} typing" hidden aria-live="polite">
+    <strong>{% if session.mode == 'teacher' %}AI 선생님{% else %}AI 학생{% endif %}</strong>
+    <p><span></span><span></span><span></span> {% if session.mode == 'teacher' %}자료를 확인하고 있어요...{% else %}공부하고 있어요...{% endif %}</p>
   </article>
 </section>
 <section class="composer card">
@@ -26,7 +31,7 @@
   </form>
   <form id="complete-form" method="post" action="{% url 'learning:complete_session' session.id %}">
     {% csrf_token %}
-    <button class="button secondary" type="submit">설명 완료 / 학습 종료</button>
+    <button class="button secondary" type="submit">{% if session.mode == 'teacher' %}대화 종료{% else %}설명 완료 · 리포트 보기{% endif %}</button>
   </form>
   <p id="chat-error" class="notice chat-error" hidden></p>
   {% for message in messages %}
@@ -34,6 +39,11 @@
   {% endfor %}
 </section>
 <script>
+  const mode = '{{ session.mode }}';
+  const aiRole = mode === 'teacher' ? 'ai_teacher' : 'ai_student';
+  const aiLabel = mode === 'teacher' ? 'AI 선생님' : 'AI 학생';
+  const waitingCopy = mode === 'teacher' ? '자료를 확인하고 있어요...' : '공부하고 있어요...';
+  const completeCopy = mode === 'teacher' ? '대화를 종료하고 있어요...' : '학습 내용을 정리하고 있어요...';
   const composer = document.querySelector('.composer');
   const chatBox = document.querySelector('#chat-box');
   const typingIndicator = document.querySelector('#typing-indicator');
@@ -55,15 +65,53 @@
     typingIndicator.hidden = true;
   }
 
+  function appendInlineMarkdown(container, text) {
+    const pattern = /(\*\*[^*]+\*\*|`[^`]+`)/g;
+    let cursor = 0;
+    for (const match of text.matchAll(pattern)) {
+      container.append(document.createTextNode(text.slice(cursor, match.index)));
+      const token = match[0];
+      const element = document.createElement(token.startsWith('**') ? 'strong' : 'code');
+      element.textContent = token.startsWith('**') ? token.slice(2, -2) : token.slice(1, -1);
+      container.append(element);
+      cursor = match.index + token.length;
+    }
+    container.append(document.createTextNode(text.slice(cursor)));
+  }
+
+  function renderMarkdown(container, content) {
+    let list = null;
+    content.split(/\r?\n/).forEach((line) => {
+      const match = line.match(/^\s*[-*]\s+(.+)$/);
+      if (match) {
+        if (!list) {
+          list = document.createElement('ul');
+          container.append(list);
+        }
+        const item = document.createElement('li');
+        appendInlineMarkdown(item, match[1]);
+        list.append(item);
+        return;
+      }
+      list = null;
+      if (line.trim()) {
+        const paragraph = document.createElement('p');
+        appendInlineMarkdown(paragraph, line);
+        container.append(paragraph);
+      }
+    });
+  }
+
   function appendMessage(role, content) {
     const bubble = document.createElement('article');
-    const label = role === 'user' ? '나' : 'AI 학생';
+    const label = role === 'user' ? '나' : aiLabel;
     bubble.className = `bubble ${role}`;
-    bubble.innerHTML = `<strong>${label}</strong><p></p>`;
-    content.split(/\r?\n/).forEach((line, index) => {
-      if (index) bubble.querySelector('p').appendChild(document.createElement('br'));
-      bubble.querySelector('p').appendChild(document.createTextNode(line));
-    });
+    const heading = document.createElement('strong');
+    heading.textContent = label;
+    const body = document.createElement('div');
+    body.className = 'message-content';
+    renderMarkdown(body, content);
+    bubble.append(heading, body);
     chatBox.insertBefore(bubble, typingIndicator);
     window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
   }
@@ -77,15 +125,15 @@
   messageForm.addEventListener('submit', (event) => {
     event.preventDefault();
     if (chatSocket.readyState !== WebSocket.OPEN) {
-      showError('AI 학생 연결이 준비되지 않았습니다. 잠시 후 다시 시도해 주세요.');
+      showError(`${aiLabel} 연결이 준비되지 않았습니다. 잠시 후 다시 시도해 주세요.`);
       return;
     }
     chatError.hidden = true;
-    setWaiting('공부하고 있어요...');
+    setWaiting(waitingCopy);
     chatSocket.send(JSON.stringify({ type: 'message', content: messageInput.value }));
     messageInput.value = '';
   });
-  document.querySelector('#complete-form').addEventListener('submit', () => setWaiting('학습 내용을 정리하고 있어요...'));
+  document.querySelector('#complete-form').addEventListener('submit', () => setWaiting(completeCopy));
   messageInput.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && messageInput.value.trim()) {
       event.preventDefault();
@@ -96,13 +144,13 @@
     const payload = JSON.parse(event.data);
     if (payload.type === 'user_message') appendMessage('user', payload.content);
     if (payload.type === 'ai_message') {
-      appendMessage('ai_student', payload.content);
+      appendMessage(aiRole, payload.content);
       clearWaiting();
     }
     if (payload.type === 'error') showError(payload.message);
   });
   chatSocket.addEventListener('close', () => {
-    if (!typingIndicator.hidden) showError('AI 학생 연결이 끊어졌습니다. 페이지를 새로고침해 다시 연결해 주세요.');
+    if (!typingIndicator.hidden) showError(`${aiLabel} 연결이 끊어졌습니다. 페이지를 새로고침해 다시 연결해 주세요.`);
   });
   window.scrollTo({ top: document.body.scrollHeight });
 </script>

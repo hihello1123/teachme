@@ -42,8 +42,8 @@ nav { display: flex; gap: 1rem; font-size: .92rem; }
 .chat-box { display: flex; flex-direction: column; gap: .75rem; min-height: 320px; padding: 1.25rem 0; }
 .bubble { width: fit-content; max-width: min(80%, 650px); padding: .75rem 1rem; border-radius: .85rem; }
 .bubble strong { display: block; margin-bottom: .2rem; font-size: .8rem; }
-.bubble p { margin: 0; }
-.bubble.ai_student { align-self: flex-start; background: var(--surface); border: 1px solid var(--line); }
+.bubble p, .bubble .message-content p { margin: 0; }.bubble .message-content { display: grid; gap: .55rem; }.bubble .message-content ul { margin: 0; padding-left: 1.25rem; }.bubble .message-content code { padding: .08rem .3rem; border-radius: .25rem; background: rgba(255, 255, 255, .12); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .9em; }
+.bubble.ai_student, .bubble.ai_teacher { align-self: flex-start; background: var(--surface); border: 1px solid var(--line); }.bubble.ai_teacher { border-color: #466656; background: #1b3025; }
 .bubble.user { align-self: flex-end; background: var(--blue); color: white; }
 .bubble.system { align-self: center; background: #eee; }
 .bubble.typing { color: var(--muted); }
@@ -63,7 +63,7 @@ textarea { width: 100%; resize: vertical; border: 1px solid var(--line); border-
 .status.active { background: #fff2dc; color: var(--orange); }
 .status.completed { background: #e3f7ea; color: var(--green); }
 .button.danger { background: #fff0f1; color: var(--red); }
-.project-header { display: flex; align-items: end; justify-content: space-between; gap: 1.5rem; margin: 1.6rem 0 2rem; }.project-header h1 { margin-bottom: .45rem; }.project-header .muted { margin-bottom: 0; }.project-start-button { min-width: 8rem; padding: .85rem 1.25rem; }
+.project-header { display: flex; align-items: end; justify-content: space-between; gap: 1.5rem; margin: 1.6rem 0 2rem; }.project-header h1 { margin-bottom: .45rem; }.project-header .muted { margin-bottom: 0; }.project-mode-actions { display: flex; flex-wrap: wrap; gap: .65rem; }.project-mode-button { min-width: 8.5rem; padding: .8rem 1rem; white-space: nowrap; text-align: center; }.project-mode-button.teacher { border: 1px solid var(--line); background: var(--blue-soft); color: var(--blue); }
 .project-list-header { display: flex; align-items: end; justify-content: space-between; gap: 1.5rem; margin: 1.6rem 0 2.8rem; }.project-list-header h1 { margin-bottom: .45rem; }.project-list-header .muted { margin-bottom: 0; }.project-list-header .button { flex: 0 0 auto; }.project-create-page { max-width: 680px; margin: 4rem auto; padding: 1.5rem; }.project-create-page h1 { margin-bottom: .45rem; }.project-create-page > .muted { max-width: 540px; }.project-create-page form { display: grid; gap: .7rem; margin-top: 1.75rem; }.project-create-page form p { margin: 0; }.project-create-page label { display: block; margin-bottom: .35rem; font-weight: 700; }.project-create-page input, .project-create-page textarea { width: 100%; border: 1px solid var(--line); border-radius: .5rem; padding: .7rem; background: #102019; color: var(--ink); font: inherit; }.project-create-page button { justify-self: start; margin-top: .35rem; }.project-create-page .text-link { display: inline-block; margin-top: 1.5rem; }.project-list-section { margin-top: 0; }
 .project-workspace { margin-top: 2.4rem; }.project-tabs { display: flex; gap: 1.5rem; border-bottom: 1px solid var(--line); }.project-tab { position: relative; padding: 0 0 .8rem; border-radius: 0; background: transparent; color: var(--muted); font-size: .95rem; }.project-tab:hover { color: var(--ink); }.project-tab.is-active { color: var(--cream); }.project-tab.is-active::after { position: absolute; right: 0; bottom: -1px; left: 0; height: 2px; background: var(--cream); content: ""; }.project-tab:focus-visible { outline: 2px solid var(--cream); outline-offset: 3px; }.project-tab-panel { padding-top: 1.5rem; }
 .project-upload { display: grid; grid-template-columns: minmax(0, 1fr) minmax(270px, .72fr); gap: 2rem; align-items: end; padding: 1.5rem; }.project-upload h2, .project-section-heading h2, .project-learning-action h2 { margin-bottom: .35rem; }.project-upload .muted, .project-learning-action .muted { max-width: 560px; margin-bottom: 0; }
@@ -92,7 +92,7 @@ textarea { width: 100%; resize: vertical; border: 1px solid var(--line); border-
   .composer, .report-grid { grid-template-columns: 1fr; }
   .score-grid { grid-template-columns: repeat(2, 1fr); }
   .session-row { align-items: flex-start; }
-  .project-upload { grid-template-columns: 1fr; gap: 1.25rem; }.project-header, .project-list-header, .project-section-heading, .project-learning-action { align-items: flex-start; flex-direction: column; gap: .75rem; }.project-start-button { width: 100%; }.project-section-heading > .muted { font-size: .82rem; }.material-row { align-items: flex-start; padding: 1rem; }.project-learning-action { padding: 1.15rem; }.project-learning-action button { width: 100%; }
+  .project-upload { grid-template-columns: 1fr; gap: 1.25rem; }.project-header, .project-list-header, .project-section-heading, .project-learning-action { align-items: flex-start; flex-direction: column; gap: .75rem; }.project-mode-actions { width: 100%; grid-template-columns: 1fr; }.project-mode-button { width: 100%; }.project-section-heading > .muted { font-size: .82rem; }.material-row { align-items: flex-start; padding: 1rem; }.project-learning-action { padding: 1.15rem; }.project-learning-action button { width: 100%; }
 }
 
 /* Startup-style landing page */

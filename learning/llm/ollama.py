@@ -5,7 +5,7 @@ from urllib.request import Request, urlopen
 from django.conf import settings
 
 from .base import BaseLLMProvider
-from .prompts import AI_STUDENT_SYSTEM_PROMPT, REPORT_SYSTEM_PROMPT
+from .prompts import AI_STUDENT_SYSTEM_PROMPT, AI_TEACHER_SYSTEM_PROMPT, REPORT_SYSTEM_PROMPT
 from ..rubrics import format_topic_rubric
 
 
@@ -63,6 +63,15 @@ class OllamaLLMProvider(BaseLLMProvider):
             f"대화:\n{self._conversation(messages)}\n\n"
             "참고 자료를 판단 기준으로 사용하되, 정답을 먼저 설명하지 말고 학생의 질문으로 유도하세요. "
             "AI 학생의 다음 응답만 작성하세요."
+        )
+        return self._generate(prompt)
+
+    def generate_teacher_reply(self, session, messages, reference_context: str = "") -> str:
+        prompt = (
+            f"{AI_TEACHER_SYSTEM_PROMPT}\n\n학습 프로젝트: {session.title}\n"
+            f"강의록 참고 자료:\n{reference_context}\n\n"
+            f"대화:\n{self._conversation(messages)}\n\n"
+            "참고 자료의 내용과 표시된 페이지 근거만 사용해 AI 선생님의 다음 응답을 작성하세요."
         )
         return self._generate(prompt)
 

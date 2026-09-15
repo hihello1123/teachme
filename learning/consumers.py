@@ -2,7 +2,7 @@ from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
 
 from .models import LearningSession
-from .services import add_user_message, generate_ai_student_reply
+from .services import add_user_message, generate_ai_reply
 
 
 class LearningSessionConsumer(AsyncJsonWebsocketConsumer):
@@ -41,4 +41,4 @@ class LearningSessionConsumer(AsyncJsonWebsocketConsumer):
     @database_sync_to_async
     def _create_ai_message(self):
         session = LearningSession.objects.get(pk=self.session_id, owner=self.scope["user"])
-        return generate_ai_student_reply(session)
+        return generate_ai_reply(session)

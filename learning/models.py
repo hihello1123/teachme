@@ -79,11 +79,16 @@ class LearningSession(models.Model):
         ACTIVE = "active", "진행 중"
         COMPLETED = "completed", "완료"
 
+    class Mode(models.TextChoices):
+        STUDENT = "student", "AI 학생"
+        TEACHER = "teacher", "AI 선생님"
+
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.CASCADE, related_name="learning_sessions")
     project = models.ForeignKey(Project, null=True, blank=True, on_delete=models.SET_NULL, related_name="sessions")
     subject = models.ForeignKey(Subject, null=True, blank=True, on_delete=models.PROTECT, related_name="sessions")
     topic = models.ForeignKey(Topic, null=True, blank=True, on_delete=models.PROTECT, related_name="sessions")
     title = models.CharField(max_length=200)
+    mode = models.CharField(max_length=10, choices=Mode.choices, default=Mode.STUDENT)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.ACTIVE)
     created_at = models.DateTimeField(auto_now_add=True)
     ended_at = models.DateTimeField(null=True, blank=True)
@@ -149,6 +154,7 @@ class Message(models.Model):
     class Role(models.TextChoices):
         USER = "user", "사용자"
         AI_STUDENT = "ai_student", "AI 학생"
+        AI_TEACHER = "ai_teacher", "AI 선생님"
         SYSTEM = "system", "시스템"
 
     session = models.ForeignKey(LearningSession, on_delete=models.CASCADE, related_name="messages")

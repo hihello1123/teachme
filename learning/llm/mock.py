@@ -15,6 +15,11 @@ class MockLLMProvider(BaseLLMProvider):
             question = "그 개념이 실제로 언제 쓰이는지도 알려주실 수 있나요?"
         return f"제가 이해한 바로는 {recent_content[:80]}라는 뜻이군요. {question}"
 
+    def generate_teacher_reply(self, session, messages, reference_context: str = "") -> str:
+        latest_question = messages[-1].content if messages else ""
+        source = reference_context.split("\n", 1)[0].strip("[]") if reference_context else "업로드 자료"
+        return f"자료를 기준으로 설명하면, {reference_context[:220]}\n\n질문 ‘{latest_question[:80]}’에 대한 핵심을 위 내용에서 확인해 보세요.\n근거: {source}"
+
     def generate_report(self, session, messages, reference_context: str = "") -> dict:
         user_messages = [message.content for message in messages if message.role == "user"]
         latest_explanation = user_messages[-1] if user_messages else "설명이 입력되지 않았습니다"
