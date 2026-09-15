@@ -56,9 +56,14 @@ def _chunk_quality(text: str) -> float:
     tokens = TOKEN_PATTERN.findall(text.lower())
     if not tokens:
         return 0
+    substantive_lines = 0
+    for line in text.splitlines():
+        line_tokens = TOKEN_PATTERN.findall(line.lower())
+        korean_characters = len(re.findall(r"[가-힣]", line))
+        if len(line_tokens) >= 4 and korean_characters >= 12:
+            substantive_lines += 1
     unique_ratio = len(set(tokens)) / len(tokens)
-    length_score = min(len(text.strip()) / 250, 1)
-    return (length_score * 0.6) + (unique_ratio * 0.4)
+    return (min(substantive_lines / 2, 1) * 0.85) + (unique_ratio * 0.15)
 
 
 def _is_definition_question(question: str) -> bool:
@@ -101,6 +106,9 @@ def _search_chunks(chunks, session, messages, limit, characters_per_chunk):
         query_embedding,
         teacher_mode=session.mode == "teacher",
     )
+    viable_ranked = [chunk for chunk in ranked if _chunk_quality(chunk.content) >= 0.35]
+    if viable_ranked:
+        ranked = viable_ranked
     selected = []
     seen_content = set()
     for chunk in ranked:
