@@ -6,7 +6,13 @@ from .models import LectureChunk, UserMaterialChunk
 
 TOKEN_PATTERN = re.compile(r"[가-힣A-Za-z0-9_]{2,}")
 DEFINITION_QUERY_TERMS = ("뭐야", "무엇", "정의", "설명", "알려")
-DEFINITION_CONTENT_TERMS = ("정의", "개요", "의미", "특징", "원리")
+DEFINITION_CONTENT_WEIGHTS = {
+    "정의": 0.8,
+    "의미": 0.65,
+    "개요": 0.45,
+    "원리": 0.3,
+    "특징": 0.15,
+}
 
 
 def get_lecture_context(session, messages, limit=3, characters_per_chunk=1200):
@@ -60,7 +66,7 @@ def _is_definition_question(question: str) -> bool:
 
 
 def _definition_bonus(text: str) -> float:
-    return 0.45 if any(term in text for term in DEFINITION_CONTENT_TERMS) else 0
+    return max((weight for term, weight in DEFINITION_CONTENT_WEIGHTS.items() if term in text), default=0)
 
 
 def _rank_chunks(chunks, query_text: str, query_embedding, teacher_mode: bool):

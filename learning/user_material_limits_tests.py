@@ -4,13 +4,19 @@ from django.contrib.auth.models import User
 from django.test import TestCase, override_settings
 
 from .models import Project, UserMaterial
-from .user_materials import index_user_material, needs_ocr
+from .user_materials import clean_extracted_text, index_user_material, needs_ocr
 
 
 class UserMaterialIndexingTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(username="student@example.com", email="student@example.com", password="safe-password")
         self.project = Project.objects.create(owner=self.user, name="자료구조")
+
+    def test_removes_common_ocr_university_header_variants(self):
+        text = """€B KOREANATIONAL OPENUNVERSTY
+유비쿼터스 컴퓨팅의 특징"""
+
+        self.assertEqual(clean_extracted_text(text), "유비쿼터스 컴퓨팅의 특징")
 
     def test_marks_definition_slide_with_only_diagram_labels_for_ocr(self):
         extracted_text = """K O R E A   N A T I O N A L   O P E N   U N I V E R S I T Y

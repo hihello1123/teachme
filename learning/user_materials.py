@@ -18,7 +18,9 @@ def clean_extracted_text(text: str) -> str:
     for raw_line in str(text or "").splitlines():
         line = raw_line.strip()
         letters_only = re.sub(r"[^A-Za-z]", "", line).upper()
-        if letters_only == "KOREANATIONALOPENUNIVERSITY":
+        if letters_only == "KOREANATIONALOPENUNIVERSITY" or (
+            "KOREANATIONAL" in letters_only and ("UNIVERS" in letters_only or "UNVERST" in letters_only)
+        ):
             continue
         if line:
             cleaned_lines.append(line)
