@@ -25,5 +25,6 @@
   <article class="card"><h2>다음 학습 질문</h2>{% for question in report.next_questions %}<p>{{ forloop.counter }}. {{ question }}</p>{% endfor %}</article>
 </section>
 {% if report.session.status == 'active' %}<a class="button secondary" href="{% url 'learning:session_detail' report.session.id %}">대화 계속하기</a>{% endif %}
+<a class="button secondary" href="{% url 'learning:session_reports' report.session.id %}">리포트 목록</a>
 {% if report.session.project %}<a class="button" href="{% url 'learning:project_detail' report.session.project.id %}">프로젝트로 돌아가기</a>{% else %}<a class="button" href="{% url 'learning:project_list' %}">프로젝트로 돌아가기</a>{% endif %}
 {% endblock %}

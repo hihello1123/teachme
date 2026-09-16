@@ -17,7 +17,7 @@ from django.views.decorators.http import require_GET, require_POST
 from .access import verified_user_required
 from .forms import LoginForm, MessageForm, ProjectForm, SignUpForm, UserMaterialForm
 from .models import COMPOSER_SHORTCUT_CHOICES, EmailVerification, EvaluationReport, LearningPersonaPreference, LearningSession, MBTI_CHOICES, Project, UserMaterial
-from .services import add_user_message, complete_learning_session, generate_ai_reply, start_learning_session
+from .services import add_user_message, complete_learning_session, generate_ai_reply, generate_evaluation_report, start_learning_session
 from .tasks import enqueue_user_material_index
 
 
@@ -194,7 +194,7 @@ def project_detail(request, project_id):
         {
             "project": project,
             "materials": project.materials.all(),
-            "sessions": project.sessions.select_related("subject", "topic", "report"),
+            "sessions": project.sessions.select_related("subject", "topic").prefetch_related("reports"),
             "form": UserMaterialForm(),
             "mbti_choices": MBTI_CHOICES,
         },
@@ -227,9 +227,7 @@ def owned_session(request, session_id): return get_object_or_404(LearningSession
 def session_detail(request, session_id):
     session = owned_session(request, session_id)
     if session.status == LearningSession.Status.COMPLETED:
-        if session.mode == LearningSession.Mode.TEACHER:
-            return redirect("learning:session_list")
-        return redirect("learning:report_detail", report_id=session.report.id)
+        return redirect("learning:session_list")
     form = MessageForm()
     placeholder = "AI 선생님에게 궁금한 내용을 질문해 주세요." if session.mode == LearningSession.Mode.TEACHER else "AI 학생에게 개념을 설명해 주세요."
     preference, _ = LearningPersonaPreference.objects.get_or_create(user=request.user)
@@ -242,7 +240,7 @@ def session_detail(request, session_id):
             "session": session,
             "chat_messages": session.messages.all(),
             "form": form,
-            "existing_report": EvaluationReport.objects.filter(session=session).first(),
+            "reports": session.reports.order_by("-created_at", "-id"),
         },
     )
 
@@ -257,19 +255,40 @@ def add_message(request, session_id):
     return redirect("learning:session_detail", session_id=session.id)
 
 @verified_user_required
+@require_GET
+def session_reports(request, session_id):
+    session = owned_session(request, session_id)
+    return render(request, "learning/report_list.html", {"session": session, "reports": session.reports.all()})
+
+
+@verified_user_required
+@require_POST
+def create_report(request, session_id):
+    session = owned_session(request, session_id)
+    if session.mode != LearningSession.Mode.STUDENT:
+        messages.error(request, "AI 학생 모드에서만 학습 리포트를 만들 수 있습니다.", extra_tags="chat-error")
+        return redirect("learning:session_detail", session_id=session.id)
+    if session.status != LearningSession.Status.ACTIVE:
+        messages.error(request, "종료된 학습 세션에서는 리포트를 만들 수 없습니다.", extra_tags="chat-error")
+        return redirect("learning:session_list")
+    try:
+        report = generate_evaluation_report(session)
+    except RuntimeError as error:
+        messages.error(request, str(error), extra_tags="chat-error")
+        return redirect("learning:session_detail", session_id=session.id)
+    return redirect("learning:report_detail", report_id=report.id)
+
+
+@verified_user_required
 @require_POST
 def complete_session(request, session_id):
     session = owned_session(request, session_id)
-    try: report = complete_learning_session(session.id)
-    except RuntimeError as error:
-        messages.error(request, str(error), extra_tags="chat-error"); return redirect("learning:session_detail", session_id=session.id)
-    if report is None:
-        return redirect("learning:session_list")
-    return redirect("learning:report_detail", report_id=report.id)
+    complete_learning_session(session.id)
+    return redirect("learning:session_list")
 
 @verified_user_required
 @require_GET
-def session_list(request): return render(request, "learning/session_list.html", {"sessions": LearningSession.objects.filter(owner=request.user).select_related("project", "subject", "topic", "report")})
+def session_list(request): return render(request, "learning/session_list.html", {"sessions": LearningSession.objects.filter(owner=request.user).select_related("project", "subject", "topic").prefetch_related("reports")})
 
 @verified_user_required
 @require_POST
@@ -298,12 +317,12 @@ def project_material_upload(request, project_id):
     project = owned_project(request, project_id)
     form = UserMaterialForm(request.POST, request.FILES)
     if not form.is_valid():
-        return render(request, "learning/project_detail.html", {"project": project, "materials": project.materials.all(), "sessions": project.sessions.select_related("subject", "topic", "report"), "form": form})
+        return render(request, "learning/project_detail.html", {"project": project, "materials": project.materials.all(), "sessions": project.sessions.select_related("subject", "topic").prefetch_related("reports"), "form": form})
     requested_size = sum(upload.size for upload in form.cleaned_data["files"])
     used_size = UserMaterial.objects.filter(owner=request.user).aggregate(total=Sum("size_bytes"))["total"] or 0
     if used_size + requested_size > settings.MAX_USER_MATERIAL_TOTAL_STORAGE:
         form.add_error("files", "자료 저장 공간 한도를 초과했습니다.")
-        return render(request, "learning/project_detail.html", {"project": project, "materials": project.materials.all(), "sessions": project.sessions.select_related("subject", "topic", "report"), "form": form})
+        return render(request, "learning/project_detail.html", {"project": project, "materials": project.materials.all(), "sessions": project.sessions.select_related("subject", "topic").prefetch_related("reports"), "form": form})
     queued_count = 0
     for upload in form.cleaned_data["files"]:
         material = UserMaterial.objects.create(owner=request.user, project=project, title=upload.name.rsplit(".", 1)[0], file=upload, size_bytes=upload.size)

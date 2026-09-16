@@ -1,0 +1,19 @@
+{% extends 'learning/base.html' %}
+{% block title %}리포트 목록 | 티치미{% endblock %}
+{% block content %}
+<p class="eyebrow">{{ session.title }} · {{ session.get_mode_display }}</p>
+<h1>리포트 목록</h1>
+<p class="muted">리포트는 생성 시점의 대화 내용을 기준으로 보관됩니다.</p>
+<section class="session-list">
+  {% for report in reports %}
+    <article class="card session-row">
+      <a class="session-link" href="{% url 'learning:report_detail' report.id %}">
+        <div><p class="eyebrow">학습 리포트</p><h2>{{ report.created_at|date:'Y년 n월 j일 H:i' }}</h2><p>{{ report.summary|truncatechars:100 }}</p></div>
+        <div class="session-meta"><strong>평균 {{ report.average_score }}점</strong><span>리포트 보기</span></div>
+      </a>
+    </article>
+  {% empty %}<p class="empty-copy">아직 생성된 리포트가 없습니다.</p>{% endfor %}
+</section>
+{% if session.status == 'active' %}<a class="button secondary" href="{% url 'learning:session_detail' session.id %}">대화 계속하기</a>{% endif %}
+{% if session.project %}<a class="button" href="{% url 'learning:project_detail' session.project.id %}">프로젝트로 돌아가기</a>{% else %}<a class="button" href="{% url 'learning:session_list' %}">지난 학습 기록으로 돌아가기</a>{% endif %}
+{% endblock %}

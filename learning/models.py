@@ -196,7 +196,7 @@ class EvaluationReport(models.Model):
         MEDIUM = "medium", "보통"
         HIGH = "high", "높음"
 
-    session = models.OneToOneField(LearningSession, on_delete=models.CASCADE, related_name="report")
+    session = models.ForeignKey(LearningSession, on_delete=models.CASCADE, related_name="reports")
     summary = models.TextField()
     accuracy_score = models.PositiveSmallIntegerField()
     clarity_score = models.PositiveSmallIntegerField()
@@ -211,6 +211,9 @@ class EvaluationReport(models.Model):
     review_recommendations = models.TextField()
     next_questions = models.JSONField(default=list)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
 
     @property
     def average_score(self):

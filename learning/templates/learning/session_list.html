@@ -5,9 +5,9 @@
 <div class="session-list">
   {% for session in sessions %}
     <article class="card session-row">
-      <a class="session-link" href="{% if session.status == 'completed' and session.mode == 'student' %}{% url 'learning:report_detail' session.report.id %}{% else %}{% url 'learning:session_detail' session.id %}{% endif %}">
+      <a class="session-link" href="{% if session.reports.all %}{% url 'learning:session_reports' session.id %}{% else %}{% url 'learning:session_detail' session.id %}{% endif %}">
       <div><p class="eyebrow">{% if session.project %}{{ session.project.name }}{% else %}이전 학습 기록{% endif %} · {{ session.get_mode_display }}</p><h2>{{ session.title }}</h2><p>{{ session.created_at|date:'Y년 n월 j일 H:i' }}</p></div>
-      <div class="session-meta"><span class="status {{ session.status }}">{{ session.get_status_display }}</span>{% if session.status == 'completed' and session.mode == 'student' %}<strong>평균 {{ session.report.average_score }}점</strong>{% elif session.status == 'completed' %}<span>대화 종료</span>{% else %}<span>학습 이어하기</span>{% endif %}</div>
+      <div class="session-meta">{% if session.status == 'completed' %}<span class="status completed">종료됨</span>{% elif session.reports.all %}<span class="status">리포트 있음</span>{% else %}<span class="status active">진행 중</span>{% endif %}{% if session.reports.all %}<strong>최근 평균 {{ session.reports.first.average_score }}점</strong><span>리포트 {{ session.reports.count }}개</span>{% elif session.status == 'completed' %}<span>대화 종료</span>{% else %}<span>학습 이어하기</span>{% endif %}</div>
       </a>
       <form method="post" action="{% url 'learning:delete_session' session.id %}" onsubmit="return confirm('이 학습 기록과 리포트를 삭제할까요?');">
         {% csrf_token %}<button class="button danger" type="submit">삭제</button>

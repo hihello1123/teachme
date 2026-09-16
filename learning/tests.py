@@ -181,20 +181,21 @@ class LearningFlowTests(TestCase):
         self.assertRedirects(response, reverse("learning:session_detail", args=[session.id]))
         self.assertEqual(session.messages.count(), 3)
 
-        response = self.client.post(reverse("learning:complete_session", args=[session.id]))
+        response = self.client.post(reverse("learning:create_report", args=[session.id]))
         session.refresh_from_db()
+        report = EvaluationReport.objects.get(session=session)
         self.assertEqual(session.status, LearningSession.Status.ACTIVE)
-        self.assertRedirects(response, reverse("learning:report_detail", args=[session.report.id]))
+        self.assertRedirects(response, reverse("learning:report_detail", args=[report.id]))
         report_page = self.client.get(response.url)
         self.assertContains(report_page, "학습 리포트")
         self.assertContains(report_page, "내 설명 점수")
         self.assertContains(report_page, "질문 대응 점수")
         self.assertContains(report_page, "누락된 핵심 개념")
         self.assertContains(report_page, "다음 학습 질문")
-        self.assertEqual(len(session.report.next_questions), 3)
-        self.assertEqual(session.report.average_score, 70)
+        self.assertEqual(len(report.next_questions), 3)
+        self.assertEqual(report.average_score, 70)
 
-    def test_student_report_keeps_session_active_and_can_be_refreshed_after_more_messages(self):
+    def test_student_report_snapshots_keep_the_session_active_and_are_listed_separately(self):
         self.ready_material()
         session = start_learning_session(self.project, self.user)
         self.client.post(
@@ -202,25 +203,29 @@ class LearningFlowTests(TestCase):
             {"content": "스택은 마지막에 넣은 자료를 먼저 꺼내는 자료구조입니다."},
         )
 
-        first_report_response = self.client.post(reverse("learning:complete_session", args=[session.id]))
+        first_report_response = self.client.post(reverse("learning:create_report", args=[session.id]))
         session.refresh_from_db()
+        first_report = EvaluationReport.objects.get(session=session)
 
         self.assertEqual(session.status, LearningSession.Status.ACTIVE)
-        self.assertRedirects(first_report_response, reverse("learning:report_detail", args=[session.report.id]))
-        report_id = session.report.id
+        self.assertRedirects(first_report_response, reverse("learning:report_detail", args=[first_report.id]))
         follow_up_response = self.client.post(
             reverse("learning:add_message", args=[session.id]),
             {"content": "예를 들면 접시를 쌓아 두었다가 맨 위 접시부터 꺼냅니다."},
         )
         self.assertRedirects(follow_up_response, reverse("learning:session_detail", args=[session.id]))
 
-        refreshed_report_response = self.client.post(reverse("learning:complete_session", args=[session.id]))
+        second_report_response = self.client.post(reverse("learning:create_report", args=[session.id]))
         session.refresh_from_db()
 
         self.assertEqual(session.status, LearningSession.Status.ACTIVE)
-        self.assertEqual(session.report.id, report_id)
-        self.assertEqual(EvaluationReport.objects.filter(session=session).count(), 1)
-        self.assertRedirects(refreshed_report_response, reverse("learning:report_detail", args=[report_id]))
+        self.assertEqual(EvaluationReport.objects.filter(session=session).count(), 2)
+        second_report = EvaluationReport.objects.filter(session=session).latest("created_at")
+        self.assertNotEqual(second_report.id, first_report.id)
+        self.assertRedirects(second_report_response, reverse("learning:report_detail", args=[second_report.id]))
+        chat_page = self.client.get(reverse("learning:session_detail", args=[session.id]))
+        self.assertContains(chat_page, "지금까지의 대화내역으로 리포트 뽑기")
+        self.assertContains(chat_page, "리포트 목록")
 
     def test_completed_teacher_session_returns_to_session_list_without_a_report(self):
         self.ready_material()
@@ -374,13 +379,18 @@ class LearningFlowTests(TestCase):
         self.assertIn("사용자 설명:\n사용자: 사용자만 설명한 문장", prompt)
         self.assertIn("AI 질문과 사용자 응답:", prompt)
 
-    def test_completed_session_is_not_reported_twice(self):
+    def test_completing_student_session_marks_it_ended_without_creating_a_report(self):
         session = start_learning_session(self.project, self.user)
-        first_report = complete_learning_session(session.id)
-        second_report = complete_learning_session(session.id)
 
-        self.assertEqual(first_report.id, second_report.id)
-        self.assertEqual(session.messages.count(), 1)
+        result = complete_learning_session(session.id)
+        session.refresh_from_db()
+
+        self.assertIsNone(result)
+        self.assertEqual(session.status, LearningSession.Status.COMPLETED)
+        self.assertIsNotNone(session.ended_at)
+        self.assertFalse(EvaluationReport.objects.filter(session=session).exists())
+        with self.assertRaises(ValueError):
+            add_user_message(session.id, "추가 설명")
 
     def test_completed_teacher_session_rejects_new_messages(self):
         session = start_learning_session(self.project, self.user, mode=LearningSession.Mode.TEACHER)
