@@ -231,8 +231,10 @@ def session_detail(request, session_id):
             return redirect("learning:session_list")
         return redirect("learning:report_detail", report_id=session.report.id)
     form = MessageForm()
-    if session.mode == LearningSession.Mode.TEACHER:
-        form.fields["content"].widget.attrs["placeholder"] = "AI 선생님에게 궁금한 내용을 질문해 주세요."
+    placeholder = "AI 선생님에게 궁금한 내용을 질문해 주세요." if session.mode == LearningSession.Mode.TEACHER else "AI 학생에게 개념을 설명해 주세요."
+    preference, _ = LearningPersonaPreference.objects.get_or_create(user=request.user)
+    shortcut_hint = dict(COMPOSER_SHORTCUT_CHOICES)[preference.composer_shortcut]
+    form.fields["content"].widget.attrs["placeholder"] = f"{placeholder} · {shortcut_hint}"
     return render(
         request,
         "learning/chat.html",
