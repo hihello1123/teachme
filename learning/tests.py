@@ -121,6 +121,16 @@ class LearningFlowTests(TestCase):
         self.assertContains(page, "messageInput.setRangeText('\\n', messageInput.selectionStart, messageInput.selectionEnd, 'end');")
         self.assertContains(page, "const shouldSend = composerShortcut === 'enter_send' ? !modifierHeld : modifierHeld;")
 
+    def test_project_history_uses_the_same_session_row_layout_as_past_learning(self):
+        session = start_learning_session(self.project, self.user, mode=LearningSession.Mode.TEACHER)
+
+        page = self.client.get(reverse("learning:project_detail", args=[self.project.id]))
+
+        self.assertContains(page, '<article class="card session-row">')
+        self.assertContains(page, 'class="session-link"')
+        self.assertContains(page, session.get_mode_display())
+        self.assertContains(page, 'action="/sessions/%s/delete/"' % session.id)
+
     def test_teacher_chat_labels_the_ai_teacher_and_renders_markdown_lists(self):
         session = start_learning_session(self.project, self.user, mode=LearningSession.Mode.TEACHER)
         Message.objects.create(session=session, role=Message.Role.AI_TEACHER, content="핵심 내용:\n* 첫 번째 항목\n* 두 번째 항목")

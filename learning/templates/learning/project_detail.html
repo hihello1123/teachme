@@ -57,7 +57,17 @@
   <div class="project-tab-panel" id="history-panel" role="tabpanel" aria-labelledby="history-tab" hidden>
     <section class="project-history">
       <div class="project-section-heading"><div><p class="eyebrow">학습 기록</p><h2>이 프로젝트의 학습 기록</h2></div></div>
-      <div class="session-list">{% for session in sessions %}<a class="card selectable" href="{% if session.status == 'completed' and session.mode == 'student' %}{% url 'learning:report_detail' session.report.id %}{% else %}{% url 'learning:session_detail' session.id %}{% endif %}"><h3>{{ session.title }}</h3><p>{{ session.created_at|date:'Y년 n월 j일 H:i' }} · {{ session.get_mode_display }} · {{ session.get_status_display }}{% if session.status == 'completed' and session.mode == 'student' %} · 평균 {{ session.report.average_score }}점{% elif session.status == 'completed' %} · 대화 종료{% endif %}</p></a>{% empty %}<p class="empty-copy">아직 이 프로젝트의 학습 기록이 없습니다.</p>{% endfor %}</div>
+      <div class="session-list">
+        {% for session in sessions %}
+          <article class="card session-row">
+            <a class="session-link" href="{% if session.status == 'completed' and session.mode == 'student' %}{% url 'learning:report_detail' session.report.id %}{% else %}{% url 'learning:session_detail' session.id %}{% endif %}">
+              <div><p class="eyebrow">{{ session.get_mode_display }}</p><h2>{{ session.title }}</h2><p>{{ session.created_at|date:'Y년 n월 j일 H:i' }}</p></div>
+              <div class="session-meta"><span class="status {{ session.status }}">{{ session.get_status_display }}</span>{% if session.status == 'completed' and session.mode == 'student' %}<strong>평균 {{ session.report.average_score }}점</strong>{% elif session.status == 'completed' %}<span>대화 종료</span>{% else %}<span>학습 이어하기</span>{% endif %}</div>
+            </a>
+            <form method="post" action="{% url 'learning:delete_session' session.id %}" onsubmit="return confirm('이 학습 기록과 리포트를 삭제할까요?');">{% csrf_token %}<button class="button danger" type="submit">삭제</button></form>
+          </article>
+        {% empty %}<p class="empty-copy">아직 이 프로젝트의 학습 기록이 없습니다.</p>{% endfor %}
+      </div>
     </section>
   </div>
 </section>
