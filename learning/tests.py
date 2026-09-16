@@ -98,6 +98,13 @@ class LearningFlowTests(TestCase):
         page = self.client.get(reverse("learning:project_detail", args=[self.project.id]))
         self.assertContains(page, 'name="composer_shortcut"')
         self.assertContains(page, 'value="enter_send" selected')
+        self.assertContains(page, 'class="settings-section"')
+        self.assertContains(page, "AI 성향 설정")
+        self.assertContains(page, "AI 학생 MBTI")
+        self.assertContains(page, "AI 선생님 MBTI")
+        self.assertContains(page, "메시지 입력 방식")
+        self.assertContains(page, '<b>ISTJ</b>: 정확한 사실과 순서를 차분하게 확인')
+        self.assertContains(page, '<b>ENTJ</b>: 목표와 우선순위를 명확히 하며 효율적으로 이끈다')
 
     def test_chat_page_exposes_the_saved_shortcut_mode_to_the_composer(self):
         preference = LearningPersonaPreference.objects.create(user=self.user, composer_shortcut="enter_send")

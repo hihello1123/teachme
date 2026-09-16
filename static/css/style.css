@@ -166,3 +166,18 @@ nav a { color: var(--muted); } nav a:hover { color: var(--ink); }
   .demo-message p { padding: .65rem .7rem; font-size: .76rem; }.demo-input { font-size: .65rem; }
   .demo-orbit { display: none; }.steps-list li { display: block; }.step-illustration { height: 130px; margin: .9rem 0; }
 }
+
+/* Settings modal groups */
+.settings-dialog .settings-section { display: grid; gap: .7rem; margin-top: .35rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.settings-dialog .settings-section-heading { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+.settings-dialog .settings-section h3 { margin: 0; color: var(--cream); font-size: .95rem; }
+.settings-dialog .settings-field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
+.settings-dialog .settings-field { display: grid; gap: .35rem; }
+.settings-dialog .settings-field label { margin: 0; }
+.info-tooltip { position: relative; display: inline-flex; }
+.info-tooltip-trigger { display: grid; place-items: center; width: 1.3rem; height: 1.3rem; padding: 0; border: 1px solid #557763; border-radius: 50%; background: #1d3528; color: var(--cream); font-size: .78rem; line-height: 1; }
+.info-tooltip-trigger:hover, .info-tooltip-trigger:focus-visible { border-color: var(--cream); background: #294b39; }
+.info-tooltip-content { position: absolute; z-index: 2; top: calc(100% + .55rem); right: 0; display: none; width: min(78vw, 350px); padding: .9rem 1rem; border: 1px solid #557763; border-radius: .55rem; background: #102019; box-shadow: 0 14px 34px rgba(0, 0, 0, .42); color: var(--ink); font-size: .75rem; font-weight: 500; line-height: 1.6; }
+.info-tooltip-content strong, .info-tooltip-content span { display: block; }.info-tooltip-content strong { margin-bottom: .5rem; color: var(--cream); font-size: .82rem; }.info-tooltip-content span + span { margin-top: .5rem; }.info-tooltip-content b { color: var(--blue); }
+.info-tooltip:hover .info-tooltip-content, .info-tooltip:focus-within .info-tooltip-content { display: block; }
+@media (max-width: 480px) { .settings-dialog .settings-field-grid { grid-template-columns: 1fr; } .info-tooltip-content { width: min(78vw, 310px); } }

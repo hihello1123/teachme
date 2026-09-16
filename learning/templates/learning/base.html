@@ -9,7 +9,7 @@
   <link rel="icon" type="image/png" sizes="1024x1024" href="{% static 'branding/teachme-icon.png' %}">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css">
-  <link rel="stylesheet" href="{% static 'css/style.css' %}?v=persona-settings-2">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}?v=persona-settings-3">
 </head>
 <body>
   <header class="site-header">
@@ -23,12 +23,29 @@
         <input type="hidden" name="next" value="">
         <div class="settings-dialog-header"><div><p class="eyebrow">AI 성향</p><h2 id="settings-title">대화 설정</h2></div><button class="dialog-close" type="button" data-close-settings aria-label="닫기">×</button></div>
         <p class="muted">MBTI는 말투와 질문·설명 방식을 조절하며, 자료 근거와 평가 기준은 바꾸지 않습니다.</p>
-        <label for="student-mbti-setting">AI 학생 MBTI</label>
-        <select id="student-mbti-setting" name="student_mbti">{% for value, label in mbti_choices %}<option value="{{ value }}"{% if value == learning_persona_preference.student_mbti %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
-        <label for="teacher-mbti-setting">AI 선생님 MBTI</label>
-        <select id="teacher-mbti-setting" name="teacher_mbti">{% for value, label in mbti_choices %}<option value="{{ value }}"{% if value == learning_persona_preference.teacher_mbti %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
-        <label for="composer-shortcut-setting">메시지 입력 방식</label>
-        <select id="composer-shortcut-setting" name="composer_shortcut">{% for value, label in composer_shortcut_choices %}<option value="{{ value }}"{% if value == learning_persona_preference.composer_shortcut %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+        <section class="settings-section" aria-labelledby="persona-settings-heading">
+          <div class="settings-section-heading">
+            <h3 id="persona-settings-heading">AI 성향 설정</h3>
+            <span class="info-tooltip">
+              <button class="info-tooltip-trigger" type="button" aria-label="MBTI별 대화 특징" aria-describedby="mbti-style-guide">?</button>
+              <span id="mbti-style-guide" class="info-tooltip-content" role="tooltip">
+                <strong>MBTI별 대화 특징</strong>
+                <span><b>ISTJ</b>: 정확한 사실과 순서를 차분하게 확인<br><b>ISFJ</b>: 이해 상태를 세심하게 살피며 안정적으로 설명<br><b>INFJ</b>: 개념의 큰 흐름과 의미를 연결해 안내<br><b>INTJ</b>: 구조와 원리를 먼저 제시하고 논리적으로 정리</span>
+                <span><b>ISTP</b>: 원리와 실제 작동 방식을 간결하게 설명<br><b>ISFP</b>: 부담 없는 부드러운 표현과 구체적 사례 활용<br><b>INFP</b>: 호기심을 존중하고 스스로 생각하도록 다정하게 질문<br><b>INTP</b>: “왜?”를 탐구하고 개념 간 차이에 집중</span>
+                <span><b>ESTP</b>: 현실적인 예시와 짧은 확인 질문으로 핵심 전달<br><b>ESFP</b>: 밝고 친근한 일상 사례로 이해 지원<br><b>ENFP</b>: 호기심을 북돋우며 여러 가능성을 활기차게 연결<br><b>ENTP</b>: 다른 관점·비교 질문으로 사고 확장</span>
+                <span><b>ESTJ</b>: 학습 목표와 핵심 항목을 명확히 정리<br><b>ESFJ</b>: 격려와 이해 확인을 함께 하며 순서대로 설명<br><b>ENFJ</b>: 자신감을 북돋우고 다음 학습 방향 제안<br><b>ENTJ</b>: 목표와 우선순위를 명확히 하며 효율적으로 이끈다</span>
+              </span>
+            </span>
+          </div>
+          <div class="settings-field-grid">
+            <div class="settings-field"><label for="student-mbti-setting">AI 학생 MBTI</label><select id="student-mbti-setting" name="student_mbti">{% for value, label in mbti_choices %}<option value="{{ value }}"{% if value == learning_persona_preference.student_mbti %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+            <div class="settings-field"><label for="teacher-mbti-setting">AI 선생님 MBTI</label><select id="teacher-mbti-setting" name="teacher_mbti">{% for value, label in mbti_choices %}<option value="{{ value }}"{% if value == learning_persona_preference.teacher_mbti %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+          </div>
+        </section>
+        <section class="settings-section" aria-labelledby="composer-settings-heading">
+          <div class="settings-section-heading"><h3 id="composer-settings-heading">메시지 입력 방식</h3></div>
+          <div class="settings-field"><label for="composer-shortcut-setting">전송·줄바꿈 단축키</label><select id="composer-shortcut-setting" name="composer_shortcut">{% for value, label in composer_shortcut_choices %}<option value="{{ value }}"{% if value == learning_persona_preference.composer_shortcut %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+        </section>
         <div class="settings-dialog-actions"><button class="button secondary" type="button" data-close-settings>취소</button><button type="submit">저장</button></div>
       </form>
     </dialog>
