@@ -136,11 +136,21 @@
     messageInput.value = '';
   });
   document.querySelector('#complete-form').addEventListener('submit', () => setWaiting(completeCopy));
+  function insertLineBreak() {
+    messageInput.setRangeText('\n', messageInput.selectionStart, messageInput.selectionEnd, 'end');
+  }
+
   messageInput.addEventListener('keydown', (event) => {
     if (event.key !== 'Enter') return;
     const modifierHeld = event.shiftKey || event.ctrlKey || event.metaKey;
     const shouldSend = composerShortcut === 'enter_send' ? !modifierHeld : modifierHeld;
-    if (!shouldSend) return;
+    if (!shouldSend) {
+      if (composerShortcut === 'enter_send' && modifierHeld) {
+        event.preventDefault();
+        insertLineBreak();
+      }
+      return;
+    }
     event.preventDefault();
     if (messageInput.value.trim()) messageForm.requestSubmit();
   });

@@ -108,6 +108,9 @@ class LearningFlowTests(TestCase):
         self.assertEqual(preference.composer_shortcut, "enter_send")
         self.assertContains(page, 'data-composer-shortcut="enter_send"')
         self.assertContains(page, 'placeholder="AI 학생에게 개념을 설명해 주세요. · Enter: 보내기 · Shift/Ctrl/⌘+Enter: 줄바꿈"')
+        self.assertContains(page, "function insertLineBreak()")
+        self.assertContains(page, "if (composerShortcut === 'enter_send' && modifierHeld) {")
+        self.assertContains(page, "messageInput.setRangeText('\\n', messageInput.selectionStart, messageInput.selectionEnd, 'end');")
         self.assertContains(page, "const shouldSend = composerShortcut === 'enter_send' ? !modifierHeld : modifierHeld;")
 
     def test_teacher_chat_labels_the_ai_teacher_and_renders_markdown_lists(self):
