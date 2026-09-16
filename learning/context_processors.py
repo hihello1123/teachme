@@ -1,4 +1,4 @@
-from .models import LearningPersonaPreference, MBTI_CHOICES
+from .models import COMPOSER_SHORTCUT_CHOICES, LearningPersonaPreference, MBTI_CHOICES
 
 
 def learning_preferences(request):
@@ -8,4 +8,5 @@ def learning_preferences(request):
     return {
         "learning_persona_preference": preference,
         "mbti_choices": MBTI_CHOICES,
+        "composer_shortcut_choices": COMPOSER_SHORTCUT_CHOICES,
     }

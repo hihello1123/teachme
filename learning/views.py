@@ -16,7 +16,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from .access import verified_user_required
 from .forms import LoginForm, MessageForm, ProjectForm, SignUpForm, UserMaterialForm
-from .models import EmailVerification, EvaluationReport, LearningPersonaPreference, LearningSession, MBTI_CHOICES, Project, UserMaterial
+from .models import COMPOSER_SHORTCUT_CHOICES, EmailVerification, EvaluationReport, LearningPersonaPreference, LearningSession, MBTI_CHOICES, Project, UserMaterial
 from .services import add_user_message, complete_learning_session, generate_ai_reply, start_learning_session
 from .tasks import enqueue_user_material_index
 
@@ -140,15 +140,18 @@ def owned_project(request, project_id): return get_object_or_404(Project, pk=pro
 def persona_preferences(request):
     student_mbti = request.POST.get("student_mbti", "")
     teacher_mbti = request.POST.get("teacher_mbti", "")
+    composer_shortcut = request.POST.get("composer_shortcut", "enter_newline")
     valid_mbti = dict(MBTI_CHOICES)
-    if student_mbti not in valid_mbti or teacher_mbti not in valid_mbti:
-        messages.error(request, "지원하지 않는 MBTI 설정입니다.")
+    valid_shortcuts = dict(COMPOSER_SHORTCUT_CHOICES)
+    if student_mbti not in valid_mbti or teacher_mbti not in valid_mbti or composer_shortcut not in valid_shortcuts:
+        messages.error(request, "지원하지 않는 대화 설정입니다.")
     else:
         preference, _ = LearningPersonaPreference.objects.get_or_create(user=request.user)
         preference.student_mbti = student_mbti
         preference.teacher_mbti = teacher_mbti
-        preference.save(update_fields=["student_mbti", "teacher_mbti"])
-        messages.success(request, "AI 학생과 AI 선생님 성향을 저장했습니다.")
+        preference.composer_shortcut = composer_shortcut
+        preference.save(update_fields=["student_mbti", "teacher_mbti", "composer_shortcut"])
+        messages.success(request, "AI 성향과 메시지 입력 방식을 저장했습니다.")
     next_url = request.POST.get("next", "")
     if url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
         return redirect(next_url)

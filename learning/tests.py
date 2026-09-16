@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 from .lecture_notes import get_lecture_context
 from .llm.ollama import OllamaLLMProvider
-from .models import EmailVerification, EvaluationReport, LectureChunk, LectureMaterial, LearningSession, Message, Project, Subject, Topic, UserMaterial, UserMaterialChunk
+from .models import EmailVerification, EvaluationReport, LectureChunk, LectureMaterial, LearningPersonaPreference, LearningSession, Message, Project, Subject, Topic, UserMaterial, UserMaterialChunk
 from .services import (
     _normalize_report_data,
     _validate_report_data,
@@ -80,6 +80,34 @@ class LearningFlowTests(TestCase):
         self.assertRedirects(response, reverse("learning:session_detail", args=[session.id]))
         self.assertEqual(session.persona_mbti, "ENFP")
         self.assertContains(self.client.get(reverse("learning:project_detail", args=[self.project.id])), 'value="ENFP" selected', html=False)
+
+    def test_settings_modal_saves_chat_shortcut_preference(self):
+        response = self.client.post(
+            reverse("learning:persona_preferences"),
+            {
+                "student_mbti": "INFP",
+                "teacher_mbti": "INTJ",
+                "composer_shortcut": "enter_send",
+                "next": reverse("learning:project_detail", args=[self.project.id]),
+            },
+        )
+        preference = LearningPersonaPreference.objects.get(user=self.user)
+
+        self.assertRedirects(response, reverse("learning:project_detail", args=[self.project.id]))
+        self.assertEqual(preference.composer_shortcut, "enter_send")
+        page = self.client.get(reverse("learning:project_detail", args=[self.project.id]))
+        self.assertContains(page, 'name="composer_shortcut"')
+        self.assertContains(page, 'value="enter_send" selected')
+
+    def test_chat_page_exposes_the_saved_shortcut_mode_to_the_composer(self):
+        preference = LearningPersonaPreference.objects.create(user=self.user, composer_shortcut="enter_send")
+        session = start_learning_session(self.project, self.user)
+
+        page = self.client.get(reverse("learning:session_detail", args=[session.id]))
+
+        self.assertEqual(preference.composer_shortcut, "enter_send")
+        self.assertContains(page, 'data-composer-shortcut="enter_send"')
+        self.assertContains(page, "const shouldSend = composerShortcut === 'enter_send' ? !modifierHeld : modifierHeld;")
 
     def test_teacher_chat_labels_the_ai_teacher_and_renders_markdown_lists(self):
         session = start_learning_session(self.project, self.user, mode=LearningSession.Mode.TEACHER)

@@ -12,6 +12,11 @@ MBTI_CHOICES = tuple((mbti, mbti) for mbti in (
     "ESTJ", "ESFJ", "ENFJ", "ENTJ",
 ))
 
+COMPOSER_SHORTCUT_CHOICES = (
+    ("enter_send", "Enter: 보내기 · Shift/Ctrl/⌘+Enter: 줄바꿈"),
+    ("enter_newline", "Enter: 줄바꿈 · Shift/Ctrl/⌘+Enter: 보내기"),
+)
+
 
 class Subject(models.Model):
     name = models.CharField(max_length=100, unique=True)
@@ -113,6 +118,7 @@ class LearningPersonaPreference(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="learning_persona_preference")
     student_mbti = models.CharField(max_length=4, choices=MBTI_CHOICES, default="INFP")
     teacher_mbti = models.CharField(max_length=4, choices=MBTI_CHOICES, default="INTJ")
+    composer_shortcut = models.CharField(max_length=20, choices=COMPOSER_SHORTCUT_CHOICES, default="enter_newline")
 
 
 class EmailVerification(models.Model):

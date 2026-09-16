@@ -24,7 +24,7 @@
   </article>
 </section>
 <section class="composer card">
-  <form id="message-form" method="post" action="{% url 'learning:add_message' session.id %}">
+  <form id="message-form" data-composer-shortcut="{{ learning_persona_preference.composer_shortcut }}" method="post" action="{% url 'learning:add_message' session.id %}">
     {% csrf_token %}
     {{ form.content }}
     <button type="submit">보내기</button>
@@ -49,6 +49,7 @@
   const chatBox = document.querySelector('#chat-box');
   const typingIndicator = document.querySelector('#typing-indicator');
   const messageForm = document.querySelector('#message-form');
+  const composerShortcut = messageForm.dataset.composerShortcut || 'enter_newline';
   const messageInput = messageForm.querySelector('textarea');
   const chatError = document.querySelector('#chat-error');
   const socketScheme = window.location.protocol === 'https:' ? 'wss' : 'ws';
@@ -136,10 +137,12 @@
   });
   document.querySelector('#complete-form').addEventListener('submit', () => setWaiting(completeCopy));
   messageInput.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && messageInput.value.trim()) {
-      event.preventDefault();
-      messageForm.requestSubmit();
-    }
+    if (event.key !== 'Enter') return;
+    const modifierHeld = event.shiftKey || event.ctrlKey || event.metaKey;
+    const shouldSend = composerShortcut === 'enter_send' ? !modifierHeld : modifierHeld;
+    if (!shouldSend) return;
+    event.preventDefault();
+    if (messageInput.value.trim()) messageForm.requestSubmit();
   });
   chatSocket.addEventListener('message', (event) => {
     const payload = JSON.parse(event.data);

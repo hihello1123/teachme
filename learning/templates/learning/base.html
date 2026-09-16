@@ -9,7 +9,7 @@
   <link rel="icon" type="image/png" sizes="1024x1024" href="{% static 'branding/teachme-icon.png' %}">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css">
-  <link rel="stylesheet" href="{% static 'css/style.css' %}?v=persona-settings-1">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}?v=persona-settings-2">
 </head>
 <body>
   <header class="site-header">
@@ -27,6 +27,8 @@
         <select id="student-mbti-setting" name="student_mbti">{% for value, label in mbti_choices %}<option value="{{ value }}"{% if value == learning_persona_preference.student_mbti %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
         <label for="teacher-mbti-setting">AI 선생님 MBTI</label>
         <select id="teacher-mbti-setting" name="teacher_mbti">{% for value, label in mbti_choices %}<option value="{{ value }}"{% if value == learning_persona_preference.teacher_mbti %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+        <label for="composer-shortcut-setting">메시지 입력 방식</label>
+        <select id="composer-shortcut-setting" name="composer_shortcut">{% for value, label in composer_shortcut_choices %}<option value="{{ value }}"{% if value == learning_persona_preference.composer_shortcut %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
         <div class="settings-dialog-actions"><button class="button secondary" type="button" data-close-settings>취소</button><button type="submit">저장</button></div>
       </form>
     </dialog>
