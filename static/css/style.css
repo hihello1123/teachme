@@ -77,6 +77,8 @@ textarea { width: 100%; resize: vertical; border: 1px solid var(--line); border-
 .score-grid .card { display: grid; gap: .5rem; text-align: center; padding: 1rem .5rem; }
 .score-grid strong { font-size: 1.25rem; color: var(--blue); }
 .report-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: .75rem; margin: 1rem 0 1.5rem; }
+.report-list-actions { margin-top: 1.5rem; }
+.report-list-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
 .report-grid h2 { margin-bottom: .45rem; }
 .report-grid p { margin-bottom: 0; }
 .risk { font-weight: 800; }

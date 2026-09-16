@@ -588,6 +588,11 @@ class StaticFileConfigurationTests(TestCase):
         self.assertIn("^static/(?P<path>.*)$", patterns)
         self.assertIsNotNone(finders.find("css/style.css"))
 
+    def test_report_list_actions_are_separated_from_the_last_report(self):
+        stylesheet = Path(finders.find("css/style.css")).read_text()
+
+        self.assertIn(".report-list-actions { margin-top: 1.5rem; }", stylesheet)
+
     def test_settings_tooltip_can_escape_the_dialog_without_scrolling_it(self):
         stylesheet = Path(finders.find("css/style.css")).read_text()
 
