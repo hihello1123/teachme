@@ -1,5 +1,6 @@
 import importlib
 import json
+from pathlib import Path
 
 from asgiref.sync import async_to_sync
 from channels.testing import WebsocketCommunicator
@@ -566,3 +567,8 @@ class StaticFileConfigurationTests(TestCase):
 
         self.assertIn("^static/(?P<path>.*)$", patterns)
         self.assertIsNotNone(finders.find("css/style.css"))
+
+    def test_settings_tooltip_can_escape_the_dialog_without_scrolling_it(self):
+        stylesheet = Path(finders.find("css/style.css")).read_text()
+
+        self.assertIn(".settings-dialog { overflow: visible; }", stylesheet)

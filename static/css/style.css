@@ -168,6 +168,7 @@ nav a { color: var(--muted); } nav a:hover { color: var(--ink); }
 }
 
 /* Settings modal groups */
+.settings-dialog { overflow: visible; }
 .settings-dialog .settings-section { display: grid; gap: .7rem; margin-top: .35rem; padding-top: 1rem; border-top: 1px solid var(--line); }
 .settings-dialog .settings-section-heading { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
 .settings-dialog .settings-section h3 { margin: 0; color: var(--cream); font-size: .95rem; }
